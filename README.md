@@ -19,24 +19,18 @@ This project is built by a 4-member team. To prevent merge conflicts and maintai
    ```
 
 ### 2. Development Workflow
-Before starting a new ticket:
-1. **Sync your fork** with the latest `dev` branch from the upstream repository:
+1. **Sync your fork** with the latest upstream `dev` branch before starting new work:
    ```bash
    git checkout dev
    git fetch upstream
    git merge upstream/dev
+   ```
+2. **Commit your changes** directly to your fork's `dev` branch using [Conventional Commits](https://www.conventionalcommits.org/) (e.g., `feat: setup users table`).
+3. **Push to your fork**:
+   ```bash
    git push origin dev
    ```
-2. **Create a feature branch** from `dev`. Use the naming convention `feat/`, `fix/`, or `docs/` followed by a descriptive name or ticket number:
-   ```bash
-   git checkout -b feat/T-101-postgres-schema
-   ```
-3. **Commit your changes** using [Conventional Commits](https://www.conventionalcommits.org/) (e.g., `feat: setup users table`).
-4. **Push your branch** to your fork:
-   ```bash
-   git push origin feat/T-101-postgres-schema
-   ```
-5. **Open a Pull Request (PR)** against the `dev` branch of the upstream repository. Ensure the PR title is descriptive and links to the relevant ticket. Do NOT PR directly to `main`.
+4. **Open a Pull Request (PR)** from your fork's `dev` branch to the upstream repository's `dev` branch. Ensure the PR title is descriptive and links to the relevant ticket. Do NOT PR directly to `master`.
 
 ---
 
