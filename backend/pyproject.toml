@@ -1,0 +1,6 @@
+[project]
+name = "meridian-backend"
+version = "0.1.0"
+description = "Meridian Backend"
+requires-python = ">=3.12"
+dependencies = []

@@ -1,0 +1,11 @@
+# Backend Dependencies
+fastapi
+uvicorn
+sqlalchemy
+asyncpg
+pgvector
+pydantic
+pydantic-settings
+google-genai
+google-cloud-speech
+google-cloud-texttospeech
