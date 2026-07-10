@@ -32,6 +32,10 @@ This project is built by a 4-member team. To prevent merge conflicts and maintai
    ```
 4. **Open a Pull Request (PR)** from your fork's `dev` branch to the upstream repository's `dev` branch. Ensure the PR title is descriptive and links to the relevant ticket. Do NOT PR directly to `master`.
 
+> ⚠️ **CRITICAL RULES FOR TEAM MEMBERS:**
+> - **NO FORCE PUSHING:** Never run `git push -f` or `git push --force`. If you have merge conflicts, resolve them locally by pulling `upstream/dev` and merging manually.
+> - **MANUAL PUSH & PR ONLY:** Do not use AI coding agents to automatically push code to GitHub or create PRs on your behalf. You must manually review your code, push to your respective fork, and open the Pull Request yourself.
+
 ---
 
 ## 📅 Project Phases & Execution Plan
