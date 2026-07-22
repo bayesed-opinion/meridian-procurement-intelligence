@@ -1,0 +1,771 @@
+# Meridian — Machine-Readable Ticket Manifest
+# agents.yaml — v2 (July 22, 2026)
+#
+# SCHEMA:
+#   id:           Ticket identifier (e.g. T-101)
+#   title:        Short description
+#   assigned_to:  Exactly one of: Antareep | Hiruthik | Prashant | Preeti
+#   phase:        Phase name (foundation | pipeline | engines | voice | demo | hardening | rehearsal)
+#   date:         Target calendar date (YYYY-MM-DD)
+#   tier:         0=Irreducible Core | 1=Must Build | 2=Should Build | 3=Stretch
+#   priority:     P0 | P1 | P2
+#   hours:        Estimated hours
+#   status:       todo | in_progress | blocked | done
+#   depends_on:   List of ticket IDs that must be 'done' before this is actionable
+#   schema_change: true if this ticket modifies Alembic migrations or SQLAlchemy models
+#                  Only Hiruthik may work on schema_change: true tickets.
+#   labels:       List of labels
+#
+# ACTIONABILITY RULE:
+#   A ticket is actionable when ALL of the following are true:
+#     1. status == "todo"
+#     2. ALL tickets in depends_on have status == "done"
+#     3. assigned_to matches the current agent's identity
+#   If no tickets are actionable, report which dependency is blocking you and stop.
+#
+# SCHEMA GATEKEEPER:
+#   Hiruthik is the ONLY person who may create/modify Alembic migration files
+#   or SQLAlchemy model files. If a non-Hiruthik ticket requires a schema change,
+#   it must be marked 'blocked' and Hiruthik must be notified.
+#
+# VOICE CUT-LINE (BINDING, PRE-DECIDED):
+#   If STT+TTS are not producing correct transcripts by EOD July 25,
+#   cut T-210, T-211, T-212, T-213, T-301, T-302 (audio version), T-304 immediately.
+#   T-304b (scripted fallback) is NEVER cut.
+
+meta:
+  project: Meridian
+  version: "2.0"
+  generated: "2026-07-22"
+  submission_deadline: "2026-07-30"
+  feature_complete_target: "2026-07-27"
+  hardening_window: "2026-07-28"
+  rehearsal_day: "2026-07-29"
+  schema_gatekeeper: Hiruthik
+  voice_cutline_date: "2026-07-25"
+  voice_cutline_condition: "STT not producing transcripts by EOD"
+  crunch_days:
+    - date: "2026-07-25"
+      who: Hiruthik
+      hours: 10-11
+    - date: "2026-07-26"
+      who: [Hiruthik, Prashant]
+      hours: 10-11
+
+tickets:
+
+  # ─── FOUNDATION PHASE (July 22–23) ───────────────────────────────────────
+
+  - id: T-101
+    title: "Postgres Schema + pgvector Setup"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: []
+    schema_change: true
+    labels: [backend, data]
+
+  - id: T-118
+    title: "Invoice Schema Extension (folded into T-101)"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-22"
+    tier: 1
+    priority: P0
+    hours: 2
+    status: todo
+    depends_on: [T-101]
+    schema_change: true
+    labels: [backend, data]
+
+  - id: T-122
+    title: "GCP Project + API Credentials Setup"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 2
+    status: todo
+    depends_on: []
+    schema_change: false
+    labels: [backend]
+
+  - id: T-102
+    title: "FastAPI Project Scaffolding"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-101]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-103
+    title: "Document Upload Endpoint"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-23"
+    tier: 0
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-102]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-104
+    title: "Text Extraction Pipeline (PyMuPDF + OCR)"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-23"
+    tier: 0
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-103]
+    schema_change: false
+    labels: [backend, ai]
+
+  - id: T-116
+    title: "Hardcoded Seed Script (Day 1 Contingency)"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-101]
+    schema_change: false
+    labels: [data, backend]
+
+  - id: T-121
+    title: "Invoice Seed Data for Demo"
+    assigned_to: Hiruthik
+    phase: foundation
+    date: "2026-07-24"
+    tier: 0
+    priority: P0
+    hours: 2
+    status: todo
+    depends_on: [T-116, T-118]
+    schema_change: false
+    labels: [data, backend]
+
+  - id: T-106
+    title: "Sample Contract Creation (PDFs with planted risks)"
+    assigned_to: Antareep
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: []
+    schema_change: false
+    labels: [data]
+
+  - id: T-107
+    title: "Synthetic Ghost PO Dataset Generator"
+    assigned_to: Prashant
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: []
+    schema_change: false
+    labels: [data]
+
+  - id: T-119
+    title: "Invoice Synthetic Dataset"
+    assigned_to: Prashant
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-107]
+    schema_change: false
+    labels: [data]
+
+  - id: T-109
+    title: "Frontend — React Project Scaffolding"
+    assigned_to: Preeti
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: []
+    schema_change: false
+    labels: [frontend]
+
+  - id: T-108
+    title: "Frontend — Upload Screen"
+    assigned_to: Preeti
+    phase: foundation
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-109]
+    schema_change: false
+    labels: [frontend]
+
+  # ─── PIPELINE PHASE (July 23–25) ─────────────────────────────────────────
+
+  - id: T-110
+    title: "Risk Classification Prompts + Few-Shot Examples"
+    assigned_to: Antareep
+    phase: pipeline
+    date: "2026-07-22"
+    tier: 0
+    priority: P0
+    hours: 6
+    status: todo
+    depends_on: [T-106]
+    schema_change: false
+    labels: [ai]
+
+  - id: T-105
+    title: "Clause Segmentation"
+    assigned_to: Hiruthik
+    phase: pipeline
+    date: "2026-07-24"
+    tier: 0
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-104]
+    schema_change: false
+    labels: [backend, ai]
+
+  - id: T-111
+    title: "Per-Clause LLM Risk Scoring Engine"
+    assigned_to: Hiruthik
+    phase: pipeline
+    date: "2026-07-25"
+    tier: 0
+    priority: P0
+    hours: 6
+    status: todo
+    depends_on: [T-105, T-110]
+    schema_change: false
+    labels: [backend, ai]
+
+  - id: T-112
+    title: "Deterministic Rollup Scoring"
+    assigned_to: Hiruthik
+    phase: pipeline
+    date: "2026-07-25"
+    tier: 0
+    priority: P0
+    hours: 2
+    status: todo
+    depends_on: [T-111]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-113
+    title: "risk_signals Population"
+    assigned_to: Hiruthik
+    phase: pipeline
+    date: "2026-07-26"
+    tier: 0
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-111]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-114
+    title: "Clause Embedding Generation + pgvector Storage"
+    assigned_to: Hiruthik
+    phase: pipeline
+    date: "2026-07-26"
+    tier: 1
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-111]
+    schema_change: false
+    labels: [backend, ai]
+
+  - id: T-115
+    title: "Contract Analysis Async Pipeline"
+    assigned_to: Hiruthik
+    phase: pipeline
+    date: "2026-07-26"
+    tier: 1
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-112, T-113, T-114]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-214
+    title: "Audit Log Write Path (centralized audit_logger.py)"
+    assigned_to: Hiruthik
+    phase: pipeline
+    date: "2026-07-25"
+    tier: 1
+    priority: P1
+    hours: 3
+    status: todo
+    depends_on: [T-102]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-117
+    title: "Frontend — Contract Risk Report"
+    assigned_to: Preeti
+    phase: pipeline
+    date: "2026-07-23"
+    tier: 0
+    priority: P0
+    hours: 6
+    status: todo
+    depends_on: [T-109]
+    schema_change: false
+    labels: [frontend]
+
+  # ─── ENGINES PHASE (July 24–26) ──────────────────────────────────────────
+
+  - id: T-120
+    title: "Invoice Reconciliation Engine"
+    assigned_to: Prashant
+    phase: engines
+    date: "2026-07-25"
+    tier: 1
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-113, T-118, T-119]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-201
+    title: "Ghost PO Engine (with invoice mismatch boost)"
+    assigned_to: Prashant
+    phase: engines
+    date: "2026-07-24"
+    tier: 0
+    priority: P0
+    hours: 8
+    status: todo
+    depends_on: [T-116, T-120]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-202
+    title: "Ghost PO API Endpoints + Invoice Endpoint"
+    assigned_to: Prashant
+    phase: engines
+    date: "2026-07-25"
+    tier: 0
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-201]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-203
+    title: "Vendor Scoring Engine (LLM per-criterion grading)"
+    assigned_to: Antareep
+    phase: engines
+    date: "2026-07-23"
+    tier: 0
+    priority: P0
+    hours: 6
+    status: todo
+    depends_on: [T-116, T-110]
+    schema_change: false
+    labels: [backend, ai]
+
+  - id: T-204
+    title: "Cross-Engine Join Verification"
+    assigned_to: Prashant
+    phase: engines
+    date: "2026-07-26"
+    tier: 1
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-201, T-203, T-120]
+    schema_change: false
+    labels: [backend, ai]
+
+  - id: T-207
+    title: "Synthetic Collusion Bid Dataset"
+    assigned_to: Prashant
+    phase: engines
+    date: "2026-07-23"
+    tier: 2
+    priority: P2
+    hours: 3
+    status: todo
+    depends_on: []
+    schema_change: false
+    labels: [data]
+
+  - id: T-208
+    title: "Counterfactual Engine (arithmetic, no LLM)"
+    assigned_to: Prashant
+    phase: engines
+    date: "2026-07-26"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-203]
+    schema_change: false
+    labels: [backend]
+
+  - id: T-205
+    title: "Frontend — Ghost PO Watchlist (with invoice signals)"
+    assigned_to: Preeti
+    phase: engines
+    date: "2026-07-24"
+    tier: 0
+    priority: P0
+    hours: 6
+    status: todo
+    depends_on: [T-109]
+    schema_change: false
+    labels: [frontend]
+
+  - id: T-206
+    title: "Frontend — Vendor Comparison Screen"
+    assigned_to: Preeti
+    phase: engines
+    date: "2026-07-25"
+    tier: 0
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-109]
+    schema_change: false
+    labels: [frontend]
+
+  # ─── VOICE + COUNTERFACTUAL PHASE (July 25–27) ───────────────────────────
+
+  - id: T-210
+    title: "Voice Pipeline — STT Integration (Google Cloud)"
+    assigned_to: Antareep
+    phase: voice
+    date: "2026-07-25"
+    tier: 2
+    priority: P1
+    hours: 5
+    status: todo
+    depends_on: [T-122]
+    schema_change: false
+    labels: [voice, backend]
+
+  - id: T-211
+    title: "Voice Pipeline — TTS Integration (Google Cloud)"
+    assigned_to: Antareep
+    phase: voice
+    date: "2026-07-25"
+    tier: 2
+    priority: P1
+    hours: 4
+    status: todo
+    depends_on: [T-122]
+    schema_change: false
+    labels: [voice, backend]
+
+  - id: T-212
+    title: "Voice Pipeline — Intent Router"
+    assigned_to: Antareep
+    phase: voice
+    date: "2026-07-26"
+    tier: 2
+    priority: P1
+    hours: 6
+    status: todo
+    depends_on: [T-210, T-211, T-113, T-114]
+    schema_change: false
+    labels: [voice, backend, ai]
+
+  - id: T-209
+    title: "Interactive Counterfactual Slider"
+    assigned_to: Preeti
+    phase: voice
+    date: "2026-07-25"
+    tier: 0
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-206]
+    schema_change: false
+    labels: [frontend]
+
+  - id: T-213
+    title: "Frontend — Voice Mic Component (Tier 2)"
+    assigned_to: Preeti
+    phase: voice
+    date: "2026-07-26"
+    tier: 2
+    priority: P1
+    hours: 6
+    status: todo
+    depends_on: [T-212]
+    schema_change: false
+    labels: [frontend, voice]
+
+  # ─── DEMO ASSEMBLY PHASE (July 26–27) ────────────────────────────────────
+
+  - id: T-301
+    title: "Negotiation Simulator Pipeline (Live Voice — Tier 2)"
+    assigned_to: Antareep
+    phase: demo
+    date: "2026-07-27"
+    tier: 2
+    priority: P1
+    hours: 8
+    status: todo
+    depends_on: [T-212, T-114]
+    schema_change: false
+    labels: [backend, ai, voice]
+
+  - id: T-304b
+    title: "Negotiation Sim — Scripted Fallback (NO-VOICE, always build)"
+    assigned_to: Preeti
+    phase: demo
+    date: "2026-07-26"
+    tier: 2
+    priority: P1
+    hours: 3
+    status: todo
+    depends_on: [T-109, T-117]
+    schema_change: false
+    labels: [frontend]
+
+  - id: T-304
+    title: "Frontend — Negotiation Simulator UI (Full Voice — Tier 2)"
+    assigned_to: Preeti
+    phase: demo
+    date: "2026-07-27"
+    tier: 2
+    priority: P1
+    hours: 6
+    status: todo
+    depends_on: [T-301, T-213]
+    schema_change: false
+    labels: [frontend, voice]
+
+  - id: T-302
+    title: "Dashboard Briefing Generation + Caching"
+    assigned_to: Antareep
+    phase: demo
+    date: "2026-07-27"
+    tier: 1
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-201, T-208]
+    schema_change: false
+    labels: [backend, ai, voice]
+
+  - id: T-303
+    title: "Frontend — Dashboard"
+    assigned_to: Preeti
+    phase: demo
+    date: "2026-07-27"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-109]
+    schema_change: false
+    labels: [frontend]
+
+  - id: T-305
+    title: "Collusion Detection Engine (Louvain clustering)"
+    assigned_to: Prashant
+    phase: demo
+    date: "2026-07-27"
+    tier: 2
+    priority: P2
+    hours: 5
+    status: todo
+    depends_on: [T-207]
+    schema_change: false
+    labels: [backend, data]
+
+  - id: T-306
+    title: "Frontend — Collusion Graph (D3 + Leaflet — integration only)"
+    assigned_to: Preeti
+    phase: demo
+    date: "2026-07-27"
+    tier: 2
+    priority: P2
+    hours: 2
+    status: todo
+    depends_on: [T-305, T-109]
+    schema_change: false
+    labels: [frontend]
+
+  - id: T-307
+    title: "Frontend — Audit Trail (bare table, no polish)"
+    assigned_to: Prashant
+    phase: demo
+    date: "2026-07-27"
+    tier: 1
+    priority: P1
+    hours: 2
+    status: todo
+    depends_on: [T-214]
+    schema_change: false
+    labels: [frontend, backend]
+
+  - id: T-308
+    title: "demo_reset.py"
+    assigned_to: Prashant
+    phase: demo
+    date: "2026-07-27"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-201, T-203, T-208, T-204]
+    schema_change: false
+    labels: [backend, data, demo]
+
+  - id: T-310
+    title: "Voice — Ghost PO Briefing + Vendor Voice Q&A (Tier 3)"
+    assigned_to: Antareep
+    phase: demo
+    date: "2026-07-28"
+    tier: 3
+    priority: P1
+    hours: 4
+    status: todo
+    depends_on: [T-212]
+    schema_change: false
+    labels: [voice, backend]
+
+  # ─── HARDENING PHASE (July 28) ───────────────────────────────────────────
+
+  - id: T-309
+    title: "Pre-Cache Demo Outputs"
+    assigned_to: Prashant
+    phase: hardening
+    date: "2026-07-28"
+    tier: 2
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-308]
+    schema_change: false
+    labels: [backend, demo]
+
+  - id: T-311
+    title: "Cross-Screen Polish Pass"
+    assigned_to: Preeti
+    phase: hardening
+    date: "2026-07-28"
+    tier: 1
+    priority: P0
+    hours: 5
+    status: todo
+    depends_on: [T-308]
+    schema_change: false
+    labels: [frontend, demo]
+
+  - id: T-312
+    title: "Voice UX Polish (only if voice built)"
+    assigned_to: Preeti
+    phase: hardening
+    date: "2026-07-28"
+    tier: 2
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-213]
+    schema_change: false
+    labels: [frontend, voice, demo]
+
+  - id: T-313
+    title: "LLM Failure Graceful Degradation"
+    assigned_to: Prashant
+    phase: hardening
+    date: "2026-07-28"
+    tier: 1
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-308]
+    schema_change: false
+    labels: [backend, demo]
+
+  - id: T-314
+    title: "Deployment + Environment Validation"
+    assigned_to: Hiruthik
+    phase: hardening
+    date: "2026-07-28"
+    tier: 1
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-308]
+    schema_change: false
+    labels: [backend, demo]
+
+  - id: T-315
+    title: "Offline Fallback — faster-whisper (Tier 3)"
+    assigned_to: Antareep
+    phase: hardening
+    date: "2026-07-28"
+    tier: 3
+    priority: P1
+    hours: 3
+    status: todo
+    depends_on: [T-210]
+    schema_change: false
+    labels: [voice, demo]
+
+  - id: T-317
+    title: "Failure Injection Testing"
+    assigned_to: Prashant
+    phase: hardening
+    date: "2026-07-28"
+    tier: 1
+    priority: P0
+    hours: 3
+    status: todo
+    depends_on: [T-308]
+    schema_change: false
+    labels: [demo, backend]
+
+  # ─── REHEARSAL PHASE (July 29) ───────────────────────────────────────────
+
+  - id: T-316
+    title: "Timed Demo Rehearsals (3 run-throughs)"
+    assigned_to: Prashant
+    phase: rehearsal
+    date: "2026-07-29"
+    tier: 0
+    priority: P0
+    hours: 4
+    status: todo
+    depends_on: [T-314]
+    schema_change: false
+    labels: [demo]
