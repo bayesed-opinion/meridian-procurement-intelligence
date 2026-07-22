@@ -9,3 +9,8 @@ dist/
 build/
 .DS_Store
 *.log
+
+# Credentials (NEVER commit these)
+credentials/
+*.json.key
+gcp_service_account.json
