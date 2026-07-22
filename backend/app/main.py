@@ -1,3 +1,62 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import logging
+import json
+from app.api import (
+    health_router,
+    contracts_router,
+    ghostpo_router,
+    vendors_router,
+    voice_router,
+    negotiation_router,
+    collusion_router,
+    audit_router,
+    dashboard_router,
+)
 
-app = FastAPI(title='Meridian')
+class JsonFormatter(logging.Formatter):
+    def format(self, record):
+        log_record = {
+            "level": record.levelname,
+            "message": record.getMessage(),
+            "time": self.formatTime(record, self.datefmt),
+            "name": record.name,
+        }
+        if record.exc_info:
+            log_record["exc_info"] = self.formatException(record.exc_info)
+        return json.dumps(log_record)
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+handler = logging.StreamHandler()
+handler.setFormatter(JsonFormatter())
+for h in logger.handlers[:]:
+    logger.removeHandler(h)
+logger.addHandler(handler)
+
+app = FastAPI(
+    title="Meridian API",
+    version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("Meridian API starting...")
+
+app.include_router(health_router, prefix="/api/v1")
+app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"])
+app.include_router(ghostpo_router, prefix="/api/v1/ghostpo", tags=["GhostPO"])
+app.include_router(vendors_router, prefix="/api/v1/vendors", tags=["Vendors"])
+app.include_router(voice_router, prefix="/api/v1/voice", tags=["Voice"])
+app.include_router(negotiation_router, prefix="/api/v1/negotiation-sim", tags=["Negotiation"])
+app.include_router(collusion_router, prefix="/api/v1/collusion", tags=["Collusion"])
+app.include_router(audit_router, prefix="/api/v1/audit", tags=["Audit"])
+app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["Dashboard"])
