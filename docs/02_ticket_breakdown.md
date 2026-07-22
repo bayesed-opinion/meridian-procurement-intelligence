@@ -1,381 +1,785 @@
 # Meridian — Execution Plan (Part 2/3)
 ## Ticket Breakdown by Phase
+## ⚡ REVISED: Real Timeline (July 22–30, 2026)
+
+> **Format:** Each ticket includes `assigned_to` (exactly one name), `tier` (0/1/2/3), and `status` (todo/in_progress/blocked/done).
+> A ticket is **actionable** when: `status == todo` AND all `depends_on` tickets have `status == done`.
+> Schema gatekeeper: Hiruthik is the ONLY person who may create/modify Alembic migrations or SQLAlchemy models.
 
 ---
 
-## PHASE 1a — Pipeline Foundation (Days 1–3)
+## FOUNDATION PHASE — July 22–23 (formerly Phase 1a)
 
 ### T-101: Postgres Schema + pgvector Setup
-- **Description:** Create all tables from Part 7 (users, projects, contracts, clauses, purchase_orders, invoices, vendors, vendor_history, risk_signals, ghost_po_scores, vendor_scores, counterfactuals, collusion_signals, voice_sessions, audit_logs). Enable pgvector extension. Set up all foreign keys and indexes.
-- **AC:** All tables exist, pgvector enabled, a test embedding insert+query works, migrations runnable from scratch.
+- **assigned_to:** Hiruthik
+- **Description:** Create all tables (users, projects, contracts, clauses, purchase_orders, invoices, vendors, vendor_history, risk_signals, ghost_po_scores, vendor_scores, counterfactuals, collusion_signals, voice_sessions, audit_logs, demo_cache). Enable pgvector extension. Set up all foreign keys and indexes. This ticket includes the schema changes from T-118 (invoice extension columns) since Hiruthik runs all migrations.
+- **AC:** All tables exist. pgvector enabled. Test embedding insert+query works. Migrations runnable from scratch. `invoices` table includes reconciliation columns (`vendor_id`, `po_value`, `payment_terms`, `mismatch_type`, `mismatch_delta`, `reconciled`, `reconciled_at`). `risk_signals` includes `invoice_id` nullable FK. `risk_source_type` enum includes `'invoice'` value.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** []
+- **schema_change:** true
 - **Labels:** `backend`, `data`
 
+### T-118: Invoice Schema Extension
+- **assigned_to:** Hiruthik
+- **Description:** FOLDED INTO T-101. Hiruthik adds invoice reconciliation columns and `invoice_id` FK to `risk_signals` as part of the initial schema migration. Listed separately for dependency tracking in assignments.yaml only.
+- **AC:** `invoices` table has: `vendor_id FK`, `po_value DECIMAL`, `payment_terms VARCHAR`, `line_item_summary VARCHAR`, `due_date TIMESTAMP`, `mismatch_type VARCHAR`, `mismatch_delta DECIMAL`, `reconciled BOOLEAN DEFAULT false`, `reconciled_at TIMESTAMP`. `risk_signals` has `invoice_id UUID REFERENCES invoices(id)`. `risk_source_type` enum includes `'invoice'`. Indexes: `idx_invoices_po_id`, `idx_invoices_vendor_id`, `idx_invoices_reconciled`, `idx_risk_signals_invoice`.
+- **Hours:** 2
+- **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-101]
+- **schema_change:** true
+- **Labels:** `backend`, `data`
+
+### T-122: GCP Project + API Credentials Setup
+- **assigned_to:** Hiruthik
+- **Description:** Set up Google Cloud project, enable APIs (Speech-to-Text, Text-to-Speech, Gemini). Create service account with correct IAM roles. Generate and distribute credentials to all team members. Document environment variable setup in `.env.example`. This is a Day 1 deliverable — it unblocks Antareep's STT/TTS integration on Day 4.
+- **AC:** `GOOGLE_APPLICATION_CREDENTIALS` set for all four team members. `GEMINI_API_KEY` working. `gcloud` auth verified. STT and TTS APIs enabled. `.env.example` updated with all required variables.
+- **Hours:** 2
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** []
+- **schema_change:** false
+- **Labels:** `backend`
+
 ### T-102: FastAPI Project Scaffolding
-- **Description:** Set up the FastAPI monolith per Part 6 folder structure (api/, engines/, voice/, models/, workers/, prompts/). Include SQLAlchemy model definitions, CORS config, health endpoint, structured logging.
-- **AC:** `uvicorn` starts, `/health` returns 200, SQLAlchemy connects to Postgres, folder structure matches Part 6.
+- **assigned_to:** Hiruthik
+- **Description:** Set up the FastAPI monolith per the repo structure (api/, engines/, voice/, models/, workers/, prompts/). SQLAlchemy model definitions, CORS config, health endpoint, structured logging.
+- **AC:** `uvicorn` starts, `/health` returns 200, SQLAlchemy connects to Postgres, folder structure matches repo spec.
 - **Hours:** 3
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-101]
+- **schema_change:** false
 - **Labels:** `backend`
 
 ### T-103: Document Upload Endpoint
-- **Description:** Implement `POST /contracts/upload`. Accept file upload, validate file type (PDF), store raw file, create `contracts` row with `status: processing`.
-- **AC:** Upload a PDF → contract row created with status `processing`, file stored, contract_id returned. Invalid file type returns 400.
+- **assigned_to:** Hiruthik
+- **Description:** Implement `POST /contracts/upload`. Accept file upload, validate PDF, store raw file, create `contracts` row with `status: processing`.
+- **AC:** Upload PDF → contract row created with status `processing`, file stored, contract_id returned. Invalid file type returns 400.
 - **Hours:** 3
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-102]
+- **schema_change:** false
 - **Labels:** `backend`
 
 ### T-104: Text Extraction Pipeline
+- **assigned_to:** Hiruthik
 - **Description:** Build extraction worker: PyMuPDF for native text, Tesseract OCR fallback for scanned PDFs. Triggered after upload. Stores raw text.
-- **AC:** Native-text PDF → text extracted in <2s. Scanned PDF → OCR fallback fires, text extracted. Empty/corrupt PDF → error status set on contract row.
+- **AC:** Native-text PDF → text extracted in <2s. Scanned PDF → OCR fallback fires. Empty/corrupt PDF → error status set.
 - **Hours:** 5
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-103]
+- **schema_change:** false
 - **Labels:** `backend`, `ai`
 
-### T-105: Clause Segmentation
-- **Description:** Rule-based clause boundary detection (numbered sections, headers, legal formatting patterns). Split extracted text into individual clause rows in `clauses` table.
-- **AC:** Planted-risk sample contract segmented into correct clause boundaries. Each clause has correct `section_number`, `page`, `text`. No mid-clause splits or merged clauses on test contracts.
-- **Hours:** 5
+### T-116: Hardcoded Seed Script (Day 1 Contingency)
+- **assigned_to:** Hiruthik
+- **Description:** **Day 1 deliverable.** Create a seed script that inserts 3–4 pre-segmented, pre-scored contracts directly into `clauses`, `risk_signals`, `contracts` tables. Bypasses the live pipeline entirely. This is what unblocks Prashant (Ghost PO engine) and Antareep (prompt validation) from Day 3 onward. Becomes the foundation of `demo_reset.py`. Idempotent (re-runnable via UPSERT).
+- **AC:** Running `python scripts/seed_database.py` populates known-good dataset. All downstream engines can query against this data. `risk_signals` rows exist for seeded clauses. Idempotent.
+- **Hours:** 3
 - **Priority:** P0
-- **Labels:** `backend`, `ai`
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-101]
+- **schema_change:** false
+- **Labels:** `data`, `backend`
 
 ### T-106: Sample Contract Creation
-- **Description:** Create 3–4 sample contracts with planted risks (vague delivery terms, uncapped liability, missing termination clauses, aggressive payment terms). Document which clauses contain which planted risks.
-- **AC:** 3+ contracts exist as PDFs. At least one has risks in each of the 6 categories. A manifest file documents planted risks per contract.
+- **assigned_to:** Antareep
+- **Description:** Create 3–4 sample contracts with planted risks (vague delivery terms, uncapped liability, missing termination clauses, aggressive payment terms). Document which clauses contain which planted risks. Antareep owns this because he writes the classification prompts and understands what risk patterns to plant.
+- **AC:** 3+ contracts exist as PDFs in `data/sample_contracts/`. At least one has risks in each of the 6 categories. A manifest file in `data/ground_truth/` documents planted risks per contract.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** []
+- **schema_change:** false
 - **Labels:** `data`
 
 ### T-107: Synthetic Ghost PO Dataset Generator
-- **Description:** Build a script that generates realistic PO + vendor history data. Include vendors with late-delivery patterns, price volatility, dispute history. Output populates `purchase_orders`, `vendors`, `vendor_history`.
-- **AC:** Script generates 20+ POs across 5+ vendors. At least 3 vendors have anomalous histories. Data insertable via script.
+- **assigned_to:** Prashant
+- **Description:** Build a script that generates realistic PO + vendor history data. Include vendors with late-delivery patterns, price volatility, dispute history. Output populates `purchase_orders`, `vendors`, `vendor_history` tables. Prashant owns this because he builds the Ghost PO engine that consumes it.
+- **AC:** Script generates 20+ POs across 5+ vendors. At least 3 vendors have anomalous histories. Data insertable via `python data/synthetic/generate_pos.py`.
 - **Hours:** 4
-- **Priority:** P1
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** []
+- **schema_change:** false
 - **Labels:** `data`
 
-### T-108: Frontend — Upload Screen
-- **Description:** Drag-and-drop upload UI with file type validation, progress indicator. Staged progress display ("Extracting → Segmenting → Scoring"). Error state with retry. Empty state with CTA.
-- **AC:** File upload works against real API. Staged progress shows correct stages. Error on invalid file. Styled per enterprise design language (Linear/Stripe).
-- **Hours:** 5
+### T-119: Invoice Synthetic Dataset
+- **assigned_to:** Prashant
+- **Description:** Extend `generate_all.py` to produce 15–20 invoices linked to POs. Include: 3 invoices with amount overage >15% (BuildCorp), 2 invoices with late submission >30 days (SteelPro), rest clean and matched. Invoices must include `payment_terms` field for terms-mismatch detection.
+- **AC:** `data/generated/invoices.json` exists with 15–20 invoices. 3 BuildCorp invoices have `amount` > `po_value` by >15%. 2 SteelPro invoices have `submitted_at` > 30 days after `expected_delivery_date`. All invoices have `payment_terms` field.
+- **Hours:** 3
 - **Priority:** P0
-- **Labels:** `frontend`
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-107]
+- **schema_change:** false
+- **Labels:** `data`
+
+### T-121: Invoice Seed Data for Demo
+- **assigned_to:** Hiruthik
+- **Description:** Add pre-reconciled invoice data to the seed script (T-116). Invoices in seed data should already have `reconciled=true` and `mismatch_type` set, with corresponding `risk_signals` rows of `source_type='invoice'`. This ensures Ghost PO engine sees invoice signals even before the live reconciliation engine is built.
+- **AC:** Running seed script inserts invoices with reconciliation data. At least 3 invoice-sourced risk_signals exist in seeded data. Ghost PO engine (when querying by vendor_id) sees these signals.
+- **Hours:** 2
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-116, T-118]
+- **schema_change:** false
+- **Labels:** `data`, `backend`
 
 ### T-109: Frontend — React Project Scaffolding
-- **Description:** Initialize React + Tailwind CSS project. Set up routing (Dashboard, Upload, Contract Report, Watchlist, Vendor Comparison, Negotiation Sim, Collusion Graph, Audit Trail). API client library. Auth placeholder (simple JWT).
-- **AC:** All routes render placeholder pages. API client can hit the backend. Tailwind configured. Design tokens (color system, typography) established.
+- **assigned_to:** Preeti
+- **Description:** Initialize React + Tailwind CSS project. Set up routing (Dashboard, Upload, Contract Report, Watchlist, Vendor Comparison, Negotiation Sim, Collusion Graph, Audit Trail). API client library. Auth placeholder (hardcoded demo user session — no auth screen to save time).
+- **AC:** All routes render placeholder pages. API client can hit backend health endpoint. Tailwind configured. Design tokens (color system, typography) established.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** []
+- **schema_change:** false
 - **Labels:** `frontend`
 
-**Phase 1a Total: ~37 hours**
+### T-108: Frontend — Upload Screen
+- **assigned_to:** Preeti
+- **Description:** Drag-and-drop upload UI with file type validation. Staged progress display ("Extracting → Segmenting → Scoring → Embedding"). Error state with retry. Empty state with CTA.
+- **AC:** File upload works against real API. Staged progress shows correct stages. Error on invalid file type. Styled per enterprise design language.
+- **Hours:** 5
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-109]
+- **schema_change:** false
+- **Labels:** `frontend`
+
+**Foundation Phase Subtotal: ~44h**
 
 ---
 
-## PHASE 1b — Risk Scoring + Knowledge Store (Days 4–5)
+## PIPELINE PHASE — July 23–25 (formerly Phase 1b)
 
 ### T-110: Risk Classification Prompts + Few-Shot Examples
-- **Description:** Write prompt templates for all 6 risk categories (liability, termination, payment, force majeure, delivery, IP/confidentiality). 3–4 worked examples per category showing clause → risk tier → explanation. Include confidence self-reporting.
-- **AC:** Prompts produce consistent classifications across 3 runs on the same clause. All 6 categories covered. Low-confidence outputs are flagged. Prompt files stored in `prompts/` directory.
+- **assigned_to:** Antareep
+- **Description:** Write prompt templates for all 6 risk categories (liability, termination, payment, force majeure, delivery, IP/confidentiality). 3–4 worked examples per category. Include confidence self-reporting. Test directly against Gemini API without needing the pipeline to be running.
+- **AC:** Prompts produce consistent classifications across 3 runs on same clause. All 6 categories covered. Low-confidence outputs flagged. Prompt files stored in `backend/app/prompts/clause_risk.py`.
 - **Hours:** 6
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-106]
+- **schema_change:** false
 - **Labels:** `ai`
 
+### T-105: Clause Segmentation
+- **assigned_to:** Hiruthik
+- **Description:** Build clause segmenter: regex + heuristic rule-based splitter on numbered section headers, then LLM re-segment ambiguous passages. Stores clauses to `clauses` table with `source_page`, `clause_number`.
+- **AC:** Sample contracts produce correct clause boundaries (no mid-clause splits). Clause count matches manually verified count. Source page stored.
+- **Hours:** 5
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-104]
+- **schema_change:** false
+- **Labels:** `backend`, `ai`
+
 ### T-111: Per-Clause LLM Risk Scoring Engine
-- **Description:** Implement `risk_engine.py`. For each clause: call Gemini 2.5 Flash with few-shot prompt → parse structured output → write `risk_tier`, `explanation`, `confidence`, `category` to `clauses`. 8s timeout + 1 retry. Unscored fallback on failure.
-- **AC:** Scored clauses have all fields populated. Failed/timed-out clauses marked `unscored`. No silent drops. Output: `{clause_id, risk_tier, explanation, category, source_page, confidence}`.
+- **assigned_to:** Hiruthik
+- **Description:** Implement `risk_engine.py`. For each clause: call Gemini 2.5 Flash using Antareep's prompts (T-110) → parse structured output → write `risk_tier`, `explanation`, `confidence`, `category` to `clauses`. 8s timeout + 1 retry. Unscored fallback on failure. Hiruthik owns the orchestration and DB-write logic; the prompt content itself comes from T-110 (Antareep).
+- **AC:** Scored clauses have all fields populated. Failed/timed-out clauses marked `unscored`. No silent drops. `{clause_id, risk_tier, explanation, category, source_page, confidence}` in output.
 - **Hours:** 6
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-105, T-110]
+- **schema_change:** false
 - **Labels:** `backend`, `ai`
 
 ### T-112: Deterministic Rollup Scoring
+- **assigned_to:** Hiruthik
 - **Description:** Implement weighted-sum rollup: High=3, Med=1, Low=0, weighted by category importance. Compute `overall_risk_score` (0–100) and `top_3_drivers` for each contract.
-- **AC:** Same contract always produces same overall score. Score written to `contracts.overall_risk_score`. Top 3 drivers correctly identify the highest-impact clauses.
+- **AC:** Same contract always produces same overall score. Score written to `contracts.overall_risk_score`. Top 3 drivers correctly identify highest-impact clauses.
 - **Hours:** 2
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-111]
+- **schema_change:** false
 - **Labels:** `backend`
 
 ### T-113: risk_signals Population
-- **Description:** After clause scoring, write `risk_signals` rows for high/medium-risk clauses. Set `source_type=clause`, link `clause_id`, `contract_id`, `vendor_id`. This is the cross-cutting join table.
-- **AC:** Every high/medium clause generates a `risk_signals` row. `vendor_id` correctly set from `contracts.vendor_id`. Queryable by vendor_id for downstream engines.
+- **assigned_to:** Hiruthik
+- **Description:** After clause scoring, write `risk_signals` rows for high/medium-risk clauses. Set `source_type='clause'`, link `clause_id`, `contract_id`, `vendor_id`. This is the cross-cutting join table that feeds Ghost PO and Vendor engines.
+- **AC:** Every high/medium clause generates a `risk_signals` row. `vendor_id` correctly set from `contracts.vendor_id`. Queryable by `vendor_id` for downstream engines.
 - **Hours:** 3
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-111]
+- **schema_change:** false
 - **Labels:** `backend`
 
 ### T-114: Clause Embedding Generation + pgvector Storage
-- **Description:** Embed each clause using `text-embedding-004` at ingestion time. Store in `clauses.embedding_vector` via pgvector. Build similarity search utility function.
-- **AC:** All clauses have embeddings stored. Similarity search for "delivery within 30 days" returns the correct delivery clause. No live re-embedding needed downstream.
+- **assigned_to:** Hiruthik
+- **Description:** Embed each clause using `text-embedding-004` at ingestion time. Store in `clauses.embedding_vector` via pgvector (VECTOR(768)). Build similarity search utility function for use by voice pipeline and negotiation sim.
+- **AC:** All clauses have embeddings stored. Similarity search for "delivery within 30 days" returns correct delivery clause. No live re-embedding needed downstream.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-111]
+- **schema_change:** false
 - **Labels:** `backend`, `ai`
 
 ### T-115: Contract Analysis Async Pipeline
+- **assigned_to:** Hiruthik
 - **Description:** Wire up `POST /contracts/analyze`: triggers extraction → segmentation → risk scoring → embedding in sequence as a background job. Contract status progresses through stages. `GET /contracts/{id}` returns full report.
-- **AC:** Upload → analyze → poll status → see completed report with `overall_score`, `clauses[]`, `top_drivers[]`. Status updates visible during processing.
+- **AC:** Upload → analyze → poll status → completed report with `overall_score`, `clauses[]`, `top_drivers[]`. Status updates visible during processing.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-112, T-113, T-114]
+- **schema_change:** false
 - **Labels:** `backend`
 
-### T-116: Hardcoded Seed Script (Contingency)
-- **Description:** Create a seed script that inserts 3–4 pre-segmented, pre-scored contracts directly into `clauses`, `risk_signals`, `contracts` tables. Bypasses the live pipeline. Becomes the foundation of `demo_reset.py`.
-- **AC:** Running the script populates a known-good dataset. All downstream engines can query against this data. Idempotent (re-runnable).
+### T-214: Audit Log Write Path
+- **assigned_to:** Hiruthik
+- **Description:** Redistributed from Preeti. Ensure every engine (risk, Ghost PO, vendor, voice) writes to `audit_logs` with correct `entity_type`, `entity_id`, `action`, `actor`, `reasoning`, `citations`. Implement centralized `audit_logger.py` utility.
+- **AC:** After running each engine, `audit_logs` contains entries with full citation chains. No engine silently skips audit logging. `audit_logger.py` in `backend/app/utils/` is the single write path.
 - **Hours:** 3
-- **Priority:** P0
-- **Labels:** `data`, `backend`
+- **Priority:** P1
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-102]
+- **schema_change:** false
+- **Labels:** `backend`
 
 ### T-117: Frontend — Contract Risk Report
+- **assigned_to:** Preeti
 - **Description:** Left panel: document viewer with clause highlights color-coded by risk tier. Right panel: overall score (large), top 3 drivers, full clause list (expandable). Skeleton loading per clause.
-- **AC:** Report renders with real API data. Clauses color-coded correctly. Expanding a clause shows source text + explanation. Skeleton rows during loading.
+- **AC:** Report renders with real API data. Clauses color-coded by risk tier (High: red, Medium: amber, Low: green). Expanding a clause shows source text + explanation. Skeleton rows during loading.
 - **Hours:** 6
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-109]
+- **schema_change:** false
 - **Labels:** `frontend`
 
-**Phase 1b Total: ~34 hours**
+**Pipeline Phase Subtotal: ~34h**
 
 ---
 
-## PHASE 2a — Core Engines (Days 6–8)
+## ENGINES PHASE — July 24–26 (formerly Phase 2a)
 
-### T-201: Ghost PO Engine
-- **Description:** Implement `ghostpo_engine.py`. Rule-weighted scoring: combine late_delivery_rate, dispute_count, price_volatility, order_size_deviation, and contract_risk_signal boost from `risk_signals` join. Write to `ghost_po_scores`.
-- **AC:** Engine produces ranked PO list. At least 1 PO's signals include a `contract_risk` component citing a specific `clause_id`. Scores are deterministic.
-- **Hours:** 6
+### T-120: Invoice Reconciliation Engine
+- **assigned_to:** Prashant
+- **Description:** Implement `backend/app/engines/invoice_reconciler.py`. For each unreconciled invoice linked to a PO: (1) compare `invoice.amount` vs `PO.value` — flag overage/underage >5%; (2) check `invoice.submitted_at` vs `PO.expected_delivery_date` — flag if >30 days late; (3) compare `invoice.payment_terms` vs contract payment clause text — flag mismatch, citing the `clause_id`. Write `risk_signals` with `source_type='invoice'`. Mark invoice as `reconciled=true`.
+- **AC:** Engine processes 15 invoices and creates signals for the 3 BuildCorp overages and 2 SteelPro late submissions. Each signal has `source_type='invoice'`, `invoice_id` set, `po_id` set, `vendor_id` set. At least one terms-mismatch signal cites a `clause_id`. Audit log entry written.
+- **Hours:** 5
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-113, T-118, T-119]
+- **schema_change:** false
 - **Labels:** `backend`
 
-### T-202: Ghost PO API Endpoints
-- **Description:** `POST /ghostpo/analyze` (recompute watchlist), `GET /ghostpo/watchlist` (fetch cached). Response includes per-PO `{po_id, risk_score, signals[]}` where signals cite source.
-- **AC:** Endpoints return correct data. Watchlist ordered by risk. Each signal has `description` and `source` (including clause citation where applicable).
+### T-201: Ghost PO Engine (with invoice mismatch boost)
+- **assigned_to:** Prashant
+- **Description:** Implement `ghostpo_engine.py`. Rule-weighted scoring with 6 components: `late_delivery_rate × 0.30`, `dispute_count × 0.15`, `price_volatility × 0.15`, `order_size_deviation × 0.10`, `contract_risk_boost (from risk_signals WHERE source_type='clause') × 0.20`, `invoice_mismatch_boost (from risk_signals WHERE source_type='invoice') × 0.10`. Write to `ghost_po_scores`. Call `reconcile_invoices()` before scoring so invoice signals are fresh. Use T-116 seed data for development until live pipeline is available.
+- **AC:** Engine produces ranked PO list. At least 1 PO's signals include a `contract_risk` component citing a specific `clause_id`. At least 1 PO's signals include an `invoice_mismatch` component. Scores are deterministic. Invoice signals appear in `driving_signals` JSON.
+- **Hours:** 8
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-116, T-120]
+- **schema_change:** false
+- **Labels:** `backend`
+
+### T-202: Ghost PO API Endpoints + Invoice Endpoint
+- **assigned_to:** Prashant
+- **Description:** `POST /ghostpo/analyze` (recompute watchlist), `GET /ghostpo/watchlist` (fetch cached). Also implement `GET /invoices?po_id={uuid}` (returns invoices for a PO with reconciliation status, used by watchlist signal expansion).
+- **AC:** Endpoints return correct data. Watchlist ordered by risk. Each signal has `description`, `source`, `signal_type`. Invoice endpoint returns mismatch detail for a given PO.
 - **Hours:** 3
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-201]
+- **schema_change:** false
 - **Labels:** `backend`
 
-### T-203: Vendor Scoring Engine
-- **Description:** Implement vendor rubric grading in `engines/`. Per-criterion LLM grading (0–2 scale, few-shot prompted). Write to `vendor_scores` with `cited_clause_id` where applicable.
-- **AC:** `POST /vendors/compare` with `{tender_id, vendor_ids[]}` returns ranked vendors with per-criterion scores. `cited_clause_id` populated for contract-terms criterion. Reasoning field filled.
+### T-203: Vendor Scoring Engine (LLM per-criterion grading)
+- **assigned_to:** Antareep
+- **Description:** Implement per-criterion LLM grading in `vendor_engine.py`. Per-criterion Gemini grading (0–2 scale, few-shot prompted per prompt library §2). Write to `vendor_scores` with `cited_clause_id` where applicable. Use T-116 seed data for development.
+- **AC:** `POST /vendors/compare` with `{tender_id, vendor_ids[]}` returns ranked vendors with per-criterion scores. `cited_clause_id` populated for `contract_terms` criterion. Reasoning field filled. `vendor_scores` written to DB.
 - **Hours:** 6
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-116, T-110]
+- **schema_change:** false
 - **Labels:** `backend`, `ai`
 
 ### T-204: Cross-Engine Join Verification
-- **Description:** Explicitly test the Part 4 join chain: a flagged clause → `risk_signals` → boosts a PO's `ghost_po_scores` → affects a vendor's `vendor_scores`. Write integration test.
-- **AC:** Integration test passes: one contract's flagged clause is traceable through PO score to vendor score. All citation chain foreign keys are non-null and correct.
+- **assigned_to:** Prashant
+- **Description:** Write an integration test that explicitly verifies the join chain: a flagged clause → `risk_signals` → boosts a PO's `ghost_po_scores` → affects a vendor's `vendor_scores`. Also verify invoice signals flow into ghost_po_scores correctly.
+- **AC:** Integration test passes end-to-end. One contract's flagged clause is traceable through PO score to vendor score. Invoice mismatch signal is traceable from `invoices` → `risk_signals` → `ghost_po_scores.driving_signals`. All citation chain foreign keys are non-null.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-201, T-203, T-120]
+- **schema_change:** false
 - **Labels:** `backend`, `ai`
 
-### T-205: Frontend — Ghost PO Watchlist
-- **Description:** Sortable/filterable table. Risk score as horizontal bar. Expandable rows showing driving signals with citation links back to contract clauses.
-- **AC:** Table renders with real data. Sorting by risk works. Expanding a row shows signals. Citation link navigates to the contract report's relevant clause.
-- **Hours:** 5
+### T-207: Synthetic Collusion Bid Dataset
+- **assigned_to:** Prashant
+- **Description:** Generate synthetic bid data: 15–20 vendors, 2 clear clusters, shared signals (IP subnet, bank account prefix, registration address, timing patterns, price patterns).
+- **AC:** Dataset has 2 visually distinguishable clusters. Cluster A: 3 vendors, shared IP + address + timing. Cluster B: 4 vendors, shared bank + price rotation. Data insertable via script.
+- **Hours:** 3
+- **Priority:** P2
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** []
+- **schema_change:** false
+- **Labels:** `data`
+
+### T-208: Counterfactual Engine (arithmetic, no LLM)
+- **assigned_to:** Prashant
+- **Description:** Implement `counterfactual_engine.py`. Given vendor scores, solve for minimum delta to any criterion that flips ranking. Purely arithmetic — no LLM. Write to `counterfactuals` table.
+- **AC:** `GET /vendors/counterfactual` returns `{winning_vendor, runner_up, flipping_criterion, required_delta}`. Same inputs always produce same output. Result is mathematically correct (verifiable by hand).
+- **Hours:** 4
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-203]
+- **schema_change:** false
+- **Labels:** `backend`
+
+### T-205: Frontend — Ghost PO Watchlist (with invoice signals)
+- **assigned_to:** Preeti
+- **Description:** Sortable/filterable table. Risk score as horizontal bar. Expandable rows showing driving signals with citation links back to contract clauses AND invoice mismatch detail (show invoice amount vs PO value when signal type is `invoice_amount_mismatch` or `invoice_late_submission`).
+- **AC:** Table renders with real data. Sorting by risk works. Expanding a row shows signals. Clause citation link navigates to contract report. Invoice mismatch signals show delta amount and mismatch type.
+- **Hours:** 6
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-109]
+- **schema_change:** false
 - **Labels:** `frontend`
 
 ### T-206: Frontend — Vendor Comparison Screen
-- **Description:** Side-by-side vendor cards, radar chart (Recharts), overall ranking. Build the layout; slider/counterfactual panel is Phase 2b.
+- **assigned_to:** Preeti
+- **Description:** Side-by-side vendor cards, radar chart (Recharts), overall ranking. Build the layout; slider/counterfactual panel is separate (T-209).
 - **AC:** 2–3 vendors render side-by-side with scores. Radar chart displays per-criterion scores. Ranking is visually clear. Responsive layout.
 - **Hours:** 5
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-109]
+- **schema_change:** false
 - **Labels:** `frontend`
 
-### T-207: Synthetic Collusion Bid Dataset
-- **Description:** Generate synthetic bid data: 15–20 vendors, 2 clear clusters, shared signals (IP, bank account, registration address, timing patterns, price patterns).
-- **AC:** Dataset has 2 visually distinguishable clusters when graphed. Shared signals are documented. Insertable via script.
-- **Hours:** 3
-- **Priority:** P2
-- **Labels:** `data`
-
-**Phase 2a Total: ~32 hours**
+**Engines Phase Subtotal: ~44h**
 
 ---
 
-## PHASE 2b — Counterfactuals + Voice Foundation (Days 9–10)
+## VOICE + COUNTERFACTUAL PHASE — July 25–27 (formerly Phase 2b)
 
-### T-208: Counterfactual Engine
-- **Description:** Implement `counterfactual_engine.py`. Given vendor scores, solve for minimum delta to any criterion that flips ranking. Purely arithmetic — no LLM. Write to `counterfactuals`.
-- **AC:** `GET /vendors/counterfactual` returns `{winning_vendor, runner_up, flipping_criterion, required_delta}`. Same inputs always produce same output. Result is mathematically correct.
+> [!IMPORTANT]
+> **Voice cut-line is BINDING and PRE-DECIDED.** If STT+TTS are not producing correct transcripts by **EOD July 25**, T-210, T-211, T-212, T-213, T-301, T-302 (audio version), T-304 are cut immediately. T-304b (scripted fallback) is NEVER cut.
+
+### T-210: Voice Pipeline — STT Integration
+- **assigned_to:** Antareep
+- **Description:** Integrate Google Cloud Speech-to-Text. Accept audio from frontend mic, return transcript. Handle partial results for streaming display. `GOOGLE_APPLICATION_CREDENTIALS` from T-122.
+- **AC:** Spoken query transcribed with >90% accuracy on clear audio. Partial results stream to frontend. Timeout handling for silence.
+- **Hours:** 5
+- **Priority:** P1
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-122]
+- **schema_change:** false
+- **Labels:** `voice`, `backend`
+
+### T-211: Voice Pipeline — TTS Integration
+- **assigned_to:** Antareep
+- **Description:** Integrate Google Cloud TTS. Accept response text, return audio. Support pre-caching of known responses.
+- **AC:** Text → natural-sounding audio in <2s. Pre-cached audio serves instantly. Audio playable in browser.
 - **Hours:** 4
-- **Priority:** P0
-- **Labels:** `backend`
+- **Priority:** P1
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-122]
+- **schema_change:** false
+- **Labels:** `voice`, `backend`
+
+### T-212: Voice Pipeline — Intent Router
+- **assigned_to:** Antareep
+- **Description:** Implement `/voice/query` endpoint. Lightweight LLM intent classification into fixed set (summarize, find-risk, compare-vendors, explain-clause, what-needs-attention). Route to existing engine read paths. Return `{transcript, intent, response_text, audio_url, citations[]}`.
+- **AC:** "Any risky clauses?" with contract context → returns correct clauses. "What needs attention?" with dashboard context → returns Ghost PO data. All 5 intents route correctly. Write to `voice_sessions` + `audit_logs`.
+- **Hours:** 6
+- **Priority:** P1
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-210, T-211, T-113, T-114]
+- **schema_change:** false
+- **Labels:** `voice`, `backend`, `ai`
 
 ### T-209: Interactive Counterfactual Slider
+- **assigned_to:** Preeti
 - **Description:** Frontend slider component for vendor comparison screen. Adjusting a criterion triggers instant recompute (<300ms, client-side preferred). Re-order animation on ranking flip.
 - **AC:** Slider drag → ranking recomputes → vendors re-order with animation. Latency <300ms. Counterfactual text updates.
 - **Hours:** 5
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-206]
+- **schema_change:** false
 - **Labels:** `frontend`
 
-### T-210: Voice Pipeline — STT Integration
-- **Description:** Integrate Google Cloud Speech-to-Text. Accept audio from frontend mic, return transcript. Handle partial results for streaming display.
-- **AC:** Spoken query transcribed with >90% accuracy on clear audio. Partial results stream to frontend. Timeout handling for silence.
-- **Hours:** 5
-- **Priority:** P0
-- **Labels:** `voice`, `backend`
-
-### T-211: Voice Pipeline — TTS Integration
-- **Description:** Integrate Google Cloud TTS. Accept response text, return audio. Support pre-caching of known responses. Stream first sentence before full response ready.
-- **AC:** Text → natural-sounding audio in <2s. Pre-cached audio serves instantly. Audio playable in browser.
-- **Hours:** 4
-- **Priority:** P0
-- **Labels:** `voice`, `backend`
-
-### T-212: Voice Pipeline — Intent Router
-- **Description:** Implement `/voice/query` endpoint. Lightweight LLM intent classification into fixed set (summarize, find-risk, compare-vendors, explain-clause, what-needs-attention). Route to existing engine read paths. Return `{transcript, intent, response_text, audio_url, citations[]}`.
-- **AC:** "Any risky clauses?" with contract context → returns correct clauses. "What needs attention?" with dashboard context → returns Ghost PO data. All intents route correctly. Write to `voice_sessions` + `audit_logs`.
-- **Hours:** 6
-- **Priority:** P0
-- **Labels:** `voice`, `backend`, `ai`
-
 ### T-213: Frontend — Voice Mic Component
-- **Description:** Persistent mic button: idle (subtle pulse), listening (waveform), processing (thinking dots), speaking (output waveform). Live transcription display. Interrupt on tap.
+- **assigned_to:** Preeti
+- **Description:** Persistent mic button: idle (subtle pulse), listening (waveform), processing (thinking dots), speaking (output waveform). Live transcription display. Interrupt on tap. **Tier 2 — only build if T-212 is done by EOD July 25 cut-line.**
 - **AC:** All 4 states render correctly. Mic captures audio and sends to `/voice/query`. Transcript streams in real-time. Tap during speech stops playback.
 - **Hours:** 6
-- **Priority:** P0
+- **Priority:** P1
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-212]
+- **schema_change:** false
 - **Labels:** `frontend`, `voice`
 
-### T-214: Audit Log Write Path
-- **Description:** Ensure every engine (risk, ghost PO, vendor, voice) writes to `audit_logs` with correct `entity_type`, `entity_id`, `action`, `actor`, `reasoning`, `citations`.
-- **AC:** After running each engine, `audit_logs` contains entries with full citation chains. No engine silently skips audit logging.
-- **Hours:** 3
-- **Priority:** P1
-- **Labels:** `backend`
-
-**Phase 2b Total: ~33 hours**
+**Voice+Counterfactual Phase Subtotal: ~26h**
 
 ---
 
-## PHASE 3a — Demo Features + Polish (Days 11–14)
+## DEMO ASSEMBLY PHASE — July 26–27 (formerly Phase 3a)
 
-### T-301: Negotiation Simulator Pipeline
-- **Description:** Full pipeline: scripted vendor audio → STT → LLM statement extraction → embedding similarity search against `clauses` → LLM contradiction check → risk score bump + alert. `POST /negotiation-sim/run` endpoint.
+### T-301: Negotiation Simulator Pipeline (Live Voice Version)
+- **assigned_to:** Antareep
+- **Description:** Full pipeline: scripted vendor audio → STT → LLM statement extraction → embedding similarity search against `clauses` → LLM contradiction check → alert. `POST /negotiation-sim/run` endpoint. **Tier 2 — only build if voice cut-line NOT triggered on July 25.** If voice is cut, build T-304b instead.
 - **AC:** Scripted audio "we agreed to 30 days" → contradiction detected against "15 days" clause → alert with clause citation. <4s latency. Pre-cacheable output.
 - **Hours:** 8
 - **Priority:** P1
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-212, T-114]
+- **schema_change:** false
 - **Labels:** `backend`, `ai`, `voice`
 
-### T-302: Dashboard Briefing Generation + Caching
-- **Description:** Template-constrained LLM text from `ghost_po_scores` (top N by risk). TTS synthesis. Cache both text and audio. `GET /dashboard` returns aggregated cards + cached briefing.
-- **AC:** Dashboard endpoint returns `{cards, briefing_text, briefing_audio_url}` in <300ms (cached). Briefing cites specific POs and risk scores accurately. Audio auto-plays on dashboard load.
-- **Hours:** 5
-- **Priority:** P0
-- **Labels:** `backend`, `ai`, `voice`
-
-### T-303: Frontend — Dashboard
-- **Description:** Summary cards (contracts pending, PO watchlist count, vendor decisions pending). Auto-playing voice briefing with waveform + transcript captions. 3-tier color system. Empty state. Persistent voice mic.
-- **AC:** Dashboard loads with real data. Briefing auto-plays (mutable). Cards show correct counts. Voice mic accessible. Enterprise design language.
-- **Hours:** 6
-- **Priority:** P0
+### T-304b: Negotiation Sim — Scripted Fallback (NO-VOICE, always build)
+- **assigned_to:** Preeti
+- **Description:** **Always build this, regardless of voice cut-line.** A frontend-only scripted demo: a canned vendor transcript renders word-by-word on a fixed timer (no STT). After transcript completes, a "Contradiction Detected" alert card slides in automatically, citing the same `clause_id` from the contract risk report (T-117). Uses existing clause citation logic — no new backend needed. This is the demo beat even if live voice pipeline doesn't land in time.
+- **AC:** Clicking "Start Simulation" renders the scripted transcript word-by-word. After N seconds, the contradiction alert card appears with the correct clause citation (e.g. Clause 4.2 / "15 calendar days"). Alert card links to the clause in the contract report. Works entirely client-side — no STT/TTS dependency.
+- **Hours:** 3
+- **Priority:** P1
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-109, T-117]
+- **schema_change:** false
 - **Labels:** `frontend`
 
-### T-304: Frontend — Negotiation Simulator UI
-- **Description:** Call-style interface: waveform while audio plays, live transcript streaming, contradiction alert card (red accent) with clause citation. TTS explanation plays.
+### T-304: Negotiation Sim UI (Full Voice Version)
+- **assigned_to:** Preeti
+- **Description:** Call-style interface with waveform while audio plays, live transcript streaming, contradiction alert card (red accent) with clause citation. TTS explanation plays. **Tier 2 — only build if T-301 backend is done by EOD July 26 AND Preeti has capacity.**
 - **AC:** Play scripted call → transcript streams → contradiction alert slides in with correct clause → TTS speaks the flag. Visually polished.
 - **Hours:** 6
 - **Priority:** P1
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-301, T-213]
+- **schema_change:** false
 - **Labels:** `frontend`, `voice`
 
+### T-302: Dashboard Briefing Generation + Caching
+- **assigned_to:** Antareep
+- **Description:** Template-constrained LLM text from `ghost_po_scores` (top N by risk). TTS synthesis. Cache both text and audio. `GET /dashboard` returns aggregated cards + cached briefing. If voice cut-line was triggered, deliver text-only briefing (no TTS audio — dashboard shows text cards without auto-playing audio).
+- **AC:** Dashboard endpoint returns `{cards, briefing_text, briefing_audio_url}` in <300ms (cached). Briefing cites specific POs and risk scores. If voice cut: text-only version still ships.
+- **Hours:** 5
+- **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-201, T-208]
+- **schema_change:** false
+- **Labels:** `backend`, `ai`, `voice`
+
+### T-303: Frontend — Dashboard
+- **assigned_to:** Preeti
+- **Description:** Summary cards (contracts pending, PO watchlist count, vendor decisions pending). Auto-playing voice briefing with waveform + transcript captions (if voice built). If voice cut: text briefing card only. 3-tier color system. Empty state. Persistent voice mic (if voice built).
+- **AC:** Dashboard loads with real data. Cards show correct counts. Enterprise design language. If voice alive: briefing auto-plays (mutable). If voice cut: text-only cards display correctly.
+- **Hours:** 4
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-109]
+- **schema_change:** false
+- **Labels:** `frontend`
+
 ### T-305: Collusion Detection Engine
-- **Description:** Rule-weighted signal scoring (IP, bank, address, timing, price patterns) on synthetic bid dataset. Louvain community detection. `POST /collusion/analyze` endpoint.
+- **assigned_to:** Prashant
+- **Description:** Rule-weighted signal scoring (IP, bank, address, timing, price patterns) on synthetic bid dataset (T-207). Louvain community detection. `POST /collusion/analyze` endpoint.
 - **AC:** Returns `{clusters[], graph_edges[]}` with 2 distinct clusters. Each edge has signal type and strength. Deterministic. 1–3s latency.
 - **Hours:** 5
 - **Priority:** P2
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-207]
+- **schema_change:** false
 - **Labels:** `backend`, `data`
 
-### T-306: Frontend — Collusion Graph (D3)
-- **Description:** Force-directed graph. Clusters color-grouped. Clickable edges reveal shared signal + source data in side panel.
-- **AC:** Graph renders with correct clusters. Edges clickable. Side panel shows signal details. Visual separation clear.
-- **Hours:** 6
+### T-306: Frontend — Collusion Graph (D3 + Leaflet — integration only)
+- **assigned_to:** Preeti
+- **Description:** **Already built and demo-ready in existing prototype.** This ticket is integration/API-wiring only (2h). Wire the existing D3 force-directed graph + Leaflet map with Chennai-region vendor registration data to the real `POST /collusion/analyze` endpoint. Do not rebuild the graph.
+- **AC:** Graph renders with real cluster data from API. Nodes clickable. Edge side panel shows signal details. Leaflet map shows vendor registration locations. Integration works end-to-end.
+- **Hours:** 2
 - **Priority:** P2
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-305, T-109]
+- **schema_change:** false
 - **Labels:** `frontend`
 
-### T-307: Frontend — Audit Trail Screen
-- **Description:** Chronological feed, filterable by entity type. Each entry expandable to full reasoning + citations. `GET /audit/{entity_type}/{entity_id}` integration.
-- **AC:** Feed shows all AI actions. Filtering works. Expanding shows full citation chain. Renders with real data.
-- **Hours:** 4
+### T-307: Frontend — Audit Trail Screen (bare table, no polish)
+- **assigned_to:** Prashant
+- **Description:** Redistributed from Preeti. **Build as a bare, functional table only — no visual polish, no custom styling.** Columns: timestamp, entity_type, action, actor, detail/reasoning (truncated), citation count. Sortable by timestamp. Uses `GET /audit/{entity_type}/{entity_id}`. **Backend person building this: do not invest time in styling — a plain HTML table styled with Tailwind default classes is acceptable. Stop when functional, not when polished. Time budget: max 2h.**
+- **AC:** Table shows all AI actions with correct fields. Filtering by entity_type works via query param. Expanding a row shows full reasoning text. Renders with real data from `audit_logs`.
+- **Hours:** 2
 - **Priority:** P1
-- **Labels:** `frontend`
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-214]
+- **schema_change:** false
+- **Labels:** `frontend`, `backend`
 
 ### T-308: demo_reset.py
-- **Description:** Script that repopulates all known-good demo state: contracts, clauses, risk_signals, POs, vendor data, ghost PO scores, vendor scores, counterfactuals, pre-cached briefing audio, negotiation sim cache. Idempotent.
-- **AC:** Fresh database + `demo_reset.py` → full demo walkable in <30s reset time. All screens render correctly after reset.
+- **assigned_to:** Prashant
+- **Description:** Script that repopulates all known-good demo state: contracts, clauses, risk_signals (clause and invoice sourced), POs, vendors, vendor_history, invoices (reconciled), ghost_po_scores, vendor_scores, counterfactuals, pre-cached briefing audio, negotiation sim cache. Idempotent.
+- **AC:** Fresh database + `python scripts/demo_reset.py` → full demo walkable in <30s reset time. All screens render correctly after reset. Invoice-sourced signals appear in Ghost PO watchlist.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-201, T-203, T-208, T-204]
+- **schema_change:** false
 - **Labels:** `backend`, `data`, `demo`
 
-### T-309: Pre-Cache Demo Outputs
-- **Description:** Generate and cache: dashboard briefing text + audio, negotiation sim transcript + detection result, all demo-path contract reports. Store in DB.
-- **AC:** All demo-scripted paths serve from cache (no live LLM calls). Dashboard briefing audio plays instantly. Negotiation sim result appears in <1s.
-- **Hours:** 3
-- **Priority:** P0
-- **Labels:** `backend`, `demo`
-
 ### T-310: Voice — Ghost PO Briefing + Vendor Voice Q&A
-- **Description:** Voice queries specific to Ghost PO context ("which POs are risky?") and vendor context ("why did vendor B lose?"). Route through existing `/voice/query` with appropriate context_type.
+- **assigned_to:** Antareep
+- **Description:** Voice queries specific to Ghost PO context ("which POs are risky?") and vendor context ("why did vendor B lose?"). Route through existing `/voice/query` with appropriate context_type. **Tier 3 — only if voice is alive and T-212 is done.**
 - **AC:** Voice queries in PO and vendor contexts return correct, cited responses. Audio plays + relevant UI highlights.
 - **Hours:** 4
 - **Priority:** P1
+- **Tier:** 3
+- **Status:** todo
+- **depends_on:** [T-212]
+- **schema_change:** false
 - **Labels:** `voice`, `backend`
 
-**Phase 3a Total: ~51 hours**
+**Demo Assembly Phase Subtotal: ~43h**
 
 ---
 
-## PHASE 3b — Hardening + Rehearsal (Days 15–17)
+## HARDENING PHASE — July 28 (formerly Phase 3b)
+
+### T-309: Pre-Cache Demo Outputs
+- **assigned_to:** Prashant
+- **Description:** Generate and cache: dashboard briefing text + audio (if voice built), negotiation sim transcript + detection result (or scripted version), all demo-path contract reports. Store in `demo_cache` table.
+- **AC:** All demo-scripted paths serve from cache. Dashboard briefing audio (or text) plays instantly. Negotiation sim (live or scripted) appears in <1s.
+- **Hours:** 3
+- **Priority:** P0
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-308]
+- **schema_change:** false
+- **Labels:** `backend`, `demo`
 
 ### T-311: Cross-Screen Polish Pass
+- **assigned_to:** Preeti
 - **Description:** Ensure every screen has: named progress states (no bare spinners), confidence indicators on low-confidence outputs, error states with retry, empty states with CTAs. Consistent 3-tier color system.
-- **AC:** Visual audit checklist passes for all 8 screens. No bare spinners. No silent failures. Confidence indicators visible where applicable.
+- **AC:** Visual audit checklist passes for all screens. No bare spinners. No silent failures. Confidence indicators visible where applicable.
 - **Hours:** 5
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-308]
+- **schema_change:** false
 - **Labels:** `frontend`, `demo`
 
-### T-312: Voice UX Polish
-- **Description:** Waveform animation quality, streaming captions sync, interrupt handling robustness, citation highlight sync (timestamp markers), confidence tag display.
-- **AC:** Voice interactions feel polished. Citations highlight in sync with speech. Interrupt is instant. Captions appear word-by-word.
+### T-312: Voice UX Polish (only if voice built)
+- **assigned_to:** Preeti
+- **Description:** Waveform animation quality, streaming captions sync, interrupt handling robustness, citation highlight sync. **Only build if voice track was NOT cut.** If voice was cut, spend T-312 time on additional polish for T-311.
+- **AC:** Voice interactions feel polished. Citations highlight in sync with speech. Interrupt is instant. Captions word-by-word.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 2
+- **Status:** todo
+- **depends_on:** [T-213]
+- **schema_change:** false
 - **Labels:** `frontend`, `voice`, `demo`
 
 ### T-313: LLM Failure Graceful Degradation
-- **Description:** Test and verify all LLM timeout/failure paths. Unscored clauses visible. Ghost PO degrades to non-contract signals. Voice query returns "I couldn't process that" with retry.
+- **assigned_to:** Prashant
+- **Description:** Test and verify all LLM timeout/failure paths. Unscored clauses visible. Ghost PO degrades to non-contract signals only. Voice query returns "I couldn't process that" with retry.
 - **AC:** Kill LLM connectivity → every screen still loads without crash. Unscored items visually distinguished. Error messages are helpful.
 - **Hours:** 3
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-308]
+- **schema_change:** false
 - **Labels:** `backend`, `demo`
 
 ### T-314: Deployment + Environment Validation
-- **Description:** Deploy to Railway/Render/Fly.io. Single container (Docker). Validate all endpoints, voice pipeline, and demo flow on deployed environment.
+- **assigned_to:** Hiruthik
+- **Description:** Deploy to Railway/Render/Fly.io. Single container (Docker). Validate all endpoints, voice pipeline (if built), and demo flow on deployed environment.
 - **AC:** Full demo runnable on deployed URL. Latency within targets. No localhost-only dependencies.
 - **Hours:** 4
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-308]
+- **schema_change:** false
 - **Labels:** `backend`, `demo`
 
-### T-315: Offline Fallback — faster-whisper
-- **Description:** Integrate faster-whisper as STT fallback for venue WiFi failure. Toggle-able via config. Test full voice flow on offline path.
-- **AC:** Voice queries work with faster-whisper when Google STT is unreachable. Accuracy acceptable for demo queries.
+### T-315: Offline Fallback — faster-whisper (Tier 3)
+- **assigned_to:** Antareep
+- **Description:** Integrate faster-whisper as STT fallback for venue WiFi failure. Toggle-able via config. **Tier 3 — only if voice was built AND time remains on July 28.**
+- **AC:** Voice queries work with faster-whisper when Google STT is unreachable.
 - **Hours:** 3
 - **Priority:** P1
+- **Tier:** 3
+- **Status:** todo
+- **depends_on:** [T-210]
+- **schema_change:** false
 - **Labels:** `voice`, `demo`
 
-### T-316: Timed Demo Rehearsals
-- **Description:** 3+ timed run-throughs of the full 2-minute demo storyboard. Log timing per segment. Identify and fix any segment exceeding its time budget.
-- **AC:** 3 consecutive runs complete without failures. Total time 2 min ±10s. Each segment within budget. Transitions smooth.
-- **Hours:** 4
-- **Priority:** P0
-- **Labels:** `demo`
-
 ### T-317: Failure Injection Testing
+- **assigned_to:** Prashant
 - **Description:** Test: LLM timeout mid-demo, network drop during voice query, database slow query, audio playback failure. Verify graceful handling for each.
 - **AC:** Each failure scenario handled gracefully. No hard crashes. Fallback paths work. Recovery is quick.
 - **Hours:** 3
 - **Priority:** P0
+- **Tier:** 1
+- **Status:** todo
+- **depends_on:** [T-308]
+- **schema_change:** false
 - **Labels:** `demo`, `backend`
 
-**Phase 3b Total: ~26 hours**
+**Hardening Phase Subtotal: ~25h**
 
 ---
 
-## TOTAL ESTIMATED HOURS: ~213 hours
+## REHEARSAL PHASE — July 29
+
+### T-316: Timed Demo Rehearsals
+- **assigned_to:** Prashant
+- **Description:** 3+ timed run-throughs of the full 2-minute demo storyboard. Log timing per segment. Fix anything that breaks.
+- **AC:** 3 consecutive runs complete without failures. Total time 2 min ±10s. Each segment within budget. Transitions smooth.
+- **Hours:** 4
+- **Priority:** P0
+- **Tier:** 0
+- **Status:** todo
+- **depends_on:** [T-314]
+- **schema_change:** false
+- **Labels:** `demo`
+
+**Rehearsal Phase Subtotal: 4h**
+
+---
+
+## TOTAL HOURS SUMMARY
+
+| Phase | Hours |
+|-------|-------|
+| Foundation (July 22–23) | 44h |
+| Pipeline (July 23–25) | 34h |
+| Engines (July 24–26) | 44h |
+| Voice + Counterfactual (July 25–27) | 26h |
+| Demo Assembly (July 26–27) | 43h |
+| Hardening (July 28) | 25h |
+| Rehearsal (July 29) | 4h |
+| **TOTAL** | **220h** |
+
+### Per-Person Hours (Post-Redistribution)
+
+| Person | Tickets | Total Hours |
+|--------|---------|------------|
+| **Hiruthik** | T-101, T-118, T-122, T-102, T-103, T-104, T-105, T-116, T-121, T-111, T-112, T-113, T-114, T-115, T-214, T-314 | **52h** |
+| **Antareep** | T-106, T-110, T-203, T-210, T-211, T-212, T-301, T-302, T-310, T-315 | **47h** |
+| **Prashant** | T-107, T-119, T-120, T-201, T-202, T-204, T-207, T-208, T-305, T-308, T-307, T-309, T-313, T-316, T-317 | **55h** |
+| **Preeti** | T-109, T-108, T-117, T-205, T-206, T-209, T-213, T-304b, T-304, T-303, T-306, T-311, T-312 | **58h** |
+| **TEAM** | | **212h** |
 
 > [!NOTE]
-> At 8 hours/day for a 3-person team across 17 working days = 408 available hours. This leaves ~47% buffer, which is appropriate given LLM prompt iteration uncertainty and integration debugging that's hard to estimate precisely.
+> **Capacity check (mixed-model):** 4 people × 8h/day × 6 feature days = 192h baseline. Two crunch days (Hiruthik July 25 + Hiruthik/Prashant July 26) add ~6–8h. Effective capacity ≈ 198–200h. Tier 2/3 tickets (T-210, T-211, T-212, T-213, T-301, T-304, T-305, T-306, T-310, T-315) total ~43h — if voice and collusion are cut, required hours drop to ~169h, well within baseline. If voice and collusion are built (best case), 212h requires the crunch days to land. **The plan is feasible if Tier 2 features are treated as optional and the cut-lines are respected.**
+
+---
+
+## CHANGELOG — Changes from Original Documents
+
+### New tickets added
+- **T-118** (Invoice Schema Extension, 2h, Hiruthik) — folded into T-101 migration
+- **T-119** (Invoice Synthetic Dataset, 3h, Prashant)
+- **T-120** (Invoice Reconciliation Engine, 5h, Prashant)
+- **T-121** (Invoice Seed Data for Demo, 2h, Hiruthik)
+- **T-122** (GCP Project + API Credentials Setup, 2h, Hiruthik) — **brand new ticket**
+- **T-304b** (Negotiation Sim Scripted Fallback, 3h, Preeti) — **brand new safety-net ticket**
+
+### Existing tickets modified
+- **T-101**: Extended AC to include invoice schema columns and `risk_source_type='invoice'` enum value
+- **T-201**: Hours 6→8; added `invoice_mismatch_boost (×0.10)` to scoring weights; added T-120 as dependency
+- **T-202**: Added `GET /invoices?po_id={uuid}` endpoint requirement
+- **T-203**: Owner changed Hiruthik → **Antareep** (Models specialist owns LLM-heavy vendor scoring)
+- **T-205**: Hours 5→6; added invoice mismatch signal display in expandable rows
+- **T-207**: **Restored** after being cut in v1 (owner Prashant unchanged)
+- **T-214**: Owner changed Preeti → **Hiruthik** (redistributed to fix Preeti bottleneck)
+- **T-301**: Marked Tier 2 with binding cut-line; depends on voice cut-line status
+- **T-302**: Marked as having text-only fallback if voice is cut
+- **T-303**: Hours reduced 6→4 (simpler without mandatory voice briefing)
+- **T-305**: **Restored** after being cut in v1 (owner Prashant unchanged)
+- **T-306**: Hours reduced 6→2 (integration only — already built in prototype); **restored** after being cut in v1
+- **T-307**: Owner changed Preeti → **Prashant** (redistributed); hours reduced 4→2 with explicit bare-table-only constraint
+- **T-316**: Assigned to Prashant explicitly
+
+### Timeline changes
+- **17 working days replaced with 8 calendar days (July 22–29)**
+- Phase 1a/1b/2a/2b/3a/3b labels replaced with date-range phases
+- T-116 moved from Phase 1b → **Day 1** (July 22)
+- Two crunch days pre-flagged: July 25 (Hiruthik 10–11h) and July 26 (Hiruthik+Prashant 10–11h)
+
+### Role reassignments
+- T-110 → Antareep (was Hiruthik — conflict resolved)
+- T-203 → Antareep (vendor scoring is LLM-heavy; matches Models Specialist role)
+- T-210, T-211, T-212 → Antareep (STT/TTS/intent — all voice AI)
+- T-301 → Antareep (negotiation sim AI logic)
+- T-302 → Antareep (briefing generation LLM + TTS)
+- T-310 → Antareep (voice Q&A routing)
+- T-315 → Antareep (offline fallback)
+- T-106 → Antareep (sample contract creation — knows what risks to plant)
+- T-107 → Prashant (PO dataset — feeds his Ghost PO engine)
+- T-119, T-120 → Prashant (invoice data + engine)
+- T-201, T-202 → Prashant (Ghost PO engine + API)
+- T-204, T-207, T-208 → Prashant (join verification, collusion dataset, counterfactual)
+- T-305 → Prashant (collusion engine)
+- T-308, T-309, T-307, T-313, T-316, T-317 → Prashant (backend operations + rehearsal)
+- All frontend tickets → Preeti (unchanged from original)
+- T-214 → Hiruthik (redistributed from Preeti)
+
+### Dependencies decoupled for parallelism
+- Ghost PO engine (T-201) and Vendor engine (T-203) now depend on T-116 (seed data, Day 1) rather than T-113 (live risk_signals, Day 5) — decoupled for parallel development
+- Frontend screens explicitly use mock data until API integration — Preeti never blocked on backend
+- T-304b (scripted neg sim) has no voice dependency — survives regardless of voice cut-line
