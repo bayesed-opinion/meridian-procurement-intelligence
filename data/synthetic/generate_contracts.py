@@ -691,20 +691,16 @@ def techventures_blocks() -> list[dict]:
         {"type": "clause", "number": "9.1", "heading": "Ownership and Background IP", "paragraphs": [
             "All deliverables created specifically for the Client under this Agreement, "
             "including as-built drawings and commissioning reports, shall be assigned to the "
-            "Client upon full payment. The Provider's pre-existing background intellectual "
-            "property, including proprietary control-panel designs and firmware incorporated "
-            "into the deliverables, shall remain the Provider's property, and this Agreement "
-            "does not specify any license granting the Client the right to continue using, "
-            "maintaining, or modifying systems that incorporate such background IP after the "
-            "engagement ends."
+            "Client upon full payment. This Agreement does not separately address ownership, "
+            "licensing, or continued-use rights for any pre-existing background intellectual "
+            "property — such as proprietary control-panel designs or firmware — that the "
+            "Provider may have incorporated into the delivered systems."
         ], "planted": {"category": "ip_confidentiality", "risk_tier": "medium",
                         "explanation": "Ownership of the project-specific deliverables is "
-                                       "clean, but the clause is silent on licensing the "
-                                       "Provider's background IP (control-panel designs, "
-                                       "firmware) embedded in the delivered systems — without "
-                                       "an explicit license, the Client's long-term right to "
-                                       "maintain or modify its own electrical systems is legally "
-                                       "ambiguous."}},
+                                       "clean, but the Agreement is silent on any background IP "
+                                       "the Provider may have embedded, leaving the Client's "
+                                       "long-term rights to that portion of its own systems "
+                                       "undefined."}},
     ]
 
     blocks += tail_articles()
@@ -748,12 +744,12 @@ def electrapower_blocks() -> list[dict]:
             "Payment shall be made within 45 days of invoice submission. No retention or "
             "holdback shall be applied to any invoice, irrespective of outstanding punch-list "
             "items or unresolved inspection findings at the time of payment."
-        ], "planted": {"category": "payment", "risk_tier": "medium",
+        ], "planted": {"category": "payment", "risk_tier": "high",
                         "explanation": "With no retention withheld against unresolved "
-                                       "inspection findings, once an invoice ages 45 days the "
-                                       "Client loses its main financial leverage to compel the "
-                                       "Contractor to complete outstanding defect-rectification "
-                                       "items."}},
+                                       "inspection findings, the Client loses its main "
+                                       "financial leverage to compel the Contractor to complete "
+                                       "outstanding defect-rectification items once an invoice "
+                                       "is paid."}},
 
         {"type": "article", "heading": "ARTICLE 4 — TERMINATION"},
         {"type": "clause", "number": "4.1", "heading": "Termination", "paragraphs": [
