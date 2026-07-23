@@ -1,0 +1,164 @@
+{
+  "risk_framing_note": "All planted risks are scored from the CLIENT's (buyer's, Metro Rail Corporation's) perspective: a risk clause is one that leaves the party PAYING for the work exposed (e.g. a vendor liability cap that is too low, a vendor termination right with no matching client right, an overbroad force-majeure definition, a vague delivery commitment, an IP/confidentiality term that doesn't protect the client, or a payment structure that removes the client's financial leverage). This is the opposite of flagging clauses that merely disadvantage the vendor.",
+  "contracts": [
+    {
+      "filename": "BuildCorp_Structural_Contract_2026.pdf",
+      "vendor": "BuildCorp Industries",
+      "risk_band": "high",
+      "page_count": 5,
+      "planted_risks": [
+        {
+          "clause_number": "4.2",
+          "heading": "Payment Due Date",
+          "category": "payment",
+          "expected_tier": "medium",
+          "planted_text": "Payment of undisputed invoice amounts shall be due within fifteen (15) calendar days of the Client's written acceptance of the corresponding delivery milestone.",
+          "explanation": "A fifteen-day payment window is unusually tight for a contract of this value \u2014 industry norm is 30 days \u2014 leaving the Client's finance team little time to complete quality verification before funds must be released.",
+          "source_page": 2
+        },
+        {
+          "clause_number": "4.3",
+          "heading": "Mobilization Advance",
+          "category": "payment",
+          "expected_tier": "high",
+          "planted_text": "The Client shall pay the Contractor a mobilization advance equal to forty percent (40%) of the total Contract Price within seven (7) days of execution of this Agreement. The advance shall be adjusted against future invoices and is non-refundable in the event the Contractor fails to commence the Works, and no bank guarantee or security shall be required from the Contractor in respect of the advance.",
+          "explanation": "A 40% upfront advance is exceptionally large for a construction contract (5\u201310% is customary) and is not secured by any bank guarantee \u2014 if the Contractor fails to perform, the Client has no instrument to recover nearly half the contract value.",
+          "source_page": 2
+        },
+        {
+          "clause_number": "5.1",
+          "heading": "Delivery Schedule",
+          "category": "delivery",
+          "expected_tier": "high",
+          "planted_text": "Completion of each phase of the Works shall occur within a reasonable time as determined by the Contractor having regard to prevailing site conditions, and no fixed completion dates, milestone dates, or liquidated damages for delay shall apply under this Agreement.",
+          "explanation": "There is no enforceable delivery deadline of any kind, and liquidated damages for delay are expressly excluded \u2014 the Client has no contractual recourse if the Works are delayed indefinitely.",
+          "source_page": 2
+        },
+        {
+          "clause_number": "7.1",
+          "heading": "Limitation of Liability",
+          "category": "liability",
+          "expected_tier": "high",
+          "planted_text": "The Contractor's aggregate liability to the Client under or in connection with this Agreement, whether in contract, tort, or otherwise, shall in no event exceed Indian Rupees One (INR 1), regardless of the nature, cause, or extent of any loss, damage, defect, or claim.",
+          "explanation": "Capping the Contractor's total liability at a token INR 1 removes essentially all financial recourse for the Client, no matter how severe a structural defect, delay, or breach turns out to be \u2014 this is a floor, not a ceiling, dressed up as a liability clause.",
+          "source_page": 2
+        },
+        {
+          "clause_number": "9.1",
+          "heading": "Ownership and Confidentiality",
+          "category": "ip_confidentiality",
+          "expected_tier": "high",
+          "planted_text": "All drawings, specifications, structural designs, and other deliverables prepared by the Contractor in connection with the Works shall remain the sole property of the Contractor notwithstanding full payment by the Client, and the Client shall acquire no license to use, reproduce, or modify such deliverables beyond the physical structure itself. The Contractor may disclose the Client's confidential project information, including technical drawings and cost data, to any third party at its sole discretion, without the Client's consent.",
+          "explanation": "The Client pays for the structural designs and drawings but is never granted ownership or even a usage license to them, and separately the Contractor is free to hand the Client's confidential drawings and cost data to any third party \u2014 including competing bidders \u2014 without consent.",
+          "source_page": 3
+        },
+        {
+          "clause_number": "10.1",
+          "heading": "Force Majeure",
+          "category": "force_majeure",
+          "expected_tier": "high",
+          "planted_text": "A Force Majeure event shall include, without limitation, any pandemic, natural disaster, government action, act of war, labour shortage, price fluctuation in raw materials, change in the Contractor's business or financial circumstances, or any other event beyond the Contractor's reasonable control as determined by the Contractor in its sole discretion. Upon notifying a Force Majeure event, the Contractor's performance obligations, including all delivery timelines, shall be suspended for so long as the Contractor determines the event to be continuing.",
+          "explanation": "The definition sweeps in ordinary commercial risks (price fluctuation, labour shortage, even the Contractor's own financial circumstances) that a contractor should absorb as normal business risk \u2014 and the Contractor alone decides both whether the event qualifies and how long the suspension lasts.",
+          "source_page": 3
+        },
+        {
+          "clause_number": "11.1",
+          "heading": "Termination",
+          "category": "termination",
+          "expected_tier": "high",
+          "planted_text": "This Agreement shall automatically renew for successive twelve (12) month terms unless the Client provides written notice of non-renewal at least 180 days prior to the end of the then-current term. The Contractor may terminate this Agreement at any time upon 15 days' written notice for any reason or no reason. The Client may terminate only for the Contractor's uncured material breach following a 90-day cure period.",
+          "explanation": "The termination rights are entirely asymmetric: the Contractor can walk away on just 15 days' notice for any reason, while the Client is locked into an auto-renewing term and can only exit after a lengthy 90-day cure process \u2014 the Client bears all the continuity risk on a structural-works contract where a sudden Contractor exit is especially disruptive.",
+          "source_page": 3
+        }
+      ]
+    },
+    {
+      "filename": "SteelPro_Supply_Agreement_2026.pdf",
+      "vendor": "SteelPro Solutions",
+      "risk_band": "medium",
+      "page_count": 4,
+      "planted_risks": [
+        {
+          "clause_number": "4.2",
+          "heading": "Price Escalation",
+          "category": "payment",
+          "expected_tier": "high",
+          "planted_text": "The unit rates set out in Schedule B shall be subject to escalation at the Supplier's discretion to reflect fluctuations in raw material costs, freight, and statutory levies, without any cap on the amount or frequency of such escalation, and the Client shall accept revised invoices reflecting the escalated rates for all Goods delivered after the date of any such revision.",
+          "explanation": "An uncapped, supplier-discretion price-escalation clause means the Client has no budget certainty at all \u2014 the Supplier can revise prices upward at will with no ceiling and no independent index requirement.",
+          "source_page": 2
+        },
+        {
+          "clause_number": "10.1",
+          "heading": "Confidentiality and Joint IP",
+          "category": "ip_confidentiality",
+          "expected_tier": "medium",
+          "planted_text": "Each party shall keep confidential the other's proprietary information disclosed under this Agreement for a period of two years following termination, subject to customary exceptions. Any technical specifications or drawings jointly developed by the parties in connection with a custom order shall be jointly owned, and either party may use, license, or disclose such jointly-owned material to third parties without the other's consent or any obligation to account for resulting revenue.",
+          "explanation": "The confidentiality term itself is standard, but the joint-ownership provision lets either party license or hand jointly developed technical material to a third party \u2014 potentially a competitor \u2014 without the other party's consent and without sharing any resulting revenue.",
+          "source_page": 2
+        }
+      ]
+    },
+    {
+      "filename": "TechVentures_Electrical_Contract_2026.pdf",
+      "vendor": "TechVentures Engineering",
+      "risk_band": "low",
+      "page_count": 4,
+      "planted_risks": [
+        {
+          "clause_number": "9.1",
+          "heading": "Ownership and Background IP",
+          "category": "ip_confidentiality",
+          "expected_tier": "medium",
+          "planted_text": "All deliverables created specifically for the Client under this Agreement, including as-built drawings and commissioning reports, shall be assigned to the Client upon full payment. The Provider's pre-existing background intellectual property, including proprietary control-panel designs and firmware incorporated into the deliverables, shall remain the Provider's property, and this Agreement does not specify any license granting the Client the right to continue using, maintaining, or modifying systems that incorporate such background IP after the engagement ends.",
+          "explanation": "Ownership of the project-specific deliverables is clean, but the clause is silent on licensing the Provider's background IP (control-panel designs, firmware) embedded in the delivered systems \u2014 without an explicit license, the Client's long-term right to maintain or modify its own electrical systems is legally ambiguous.",
+          "source_page": 2
+        }
+      ]
+    },
+    {
+      "filename": "ElectraPower_Maintenance_Contract_2026_scanned.pdf",
+      "vendor": "ElectraPower Systems",
+      "risk_band": "low",
+      "page_count": 2,
+      "edge_case": "scanned_no_text_layer \u2014 exercises Tesseract OCR fallback (T-104 AC)",
+      "planted_risks": [
+        {
+          "clause_number": "3.1",
+          "heading": "Payment",
+          "category": "payment",
+          "expected_tier": "medium",
+          "planted_text": "Payment shall be made within 45 days of invoice submission. No retention or holdback shall be applied to any invoice, irrespective of outstanding punch-list items or unresolved inspection findings at the time of payment.",
+          "explanation": "With no retention withheld against unresolved inspection findings, once an invoice ages 45 days the Client loses its main financial leverage to compel the Contractor to complete outstanding defect-rectification items.",
+          "source_page": 1
+        }
+      ]
+    },
+    {
+      "filename": "ConcreteWorks_Framework_Agreement_2026.pdf",
+      "vendor": "ConcreteWorks Ltd",
+      "risk_band": "medium",
+      "page_count": 41,
+      "edge_case": "long_form (41 pages) \u2014 exercises segmentation/extraction at scale (T-104/T-105 AC: 40+ page contract)",
+      "planted_risks": [
+        {
+          "clause_number": "4.2",
+          "heading": "Payment Prior to Curing Verification",
+          "category": "payment",
+          "expected_tier": "high",
+          "planted_text": "The Client shall pay 100% of the value of concrete materials and placement upon delivery and placement at site, prior to any inspection or verification of curing outcomes, with no retention withheld for defects that may arise during or after the curing period.",
+          "explanation": "Paying the full value before curing-related defects (cracking, insufficient strength) can even be detected removes the Client's financial leverage to enforce remediation \u2014 a large share of contract value is disbursed before quality is verifiable.",
+          "source_page": 2
+        },
+        {
+          "clause_number": "8.1",
+          "heading": "Force Majeure",
+          "category": "force_majeure",
+          "expected_tier": "medium",
+          "planted_text": "Force Majeure includes ordinary seasonal monsoon rainfall and any resulting site inaccessibility, for which the Contractor's performance obligations shall be suspended for the full duration of the monsoon season each year, without requiring any advance notice to the Client.",
+          "explanation": "Monsoon rainfall in this region is a foreseeable, recurring seasonal event, not an extraordinary circumstance \u2014 treating an entire annual season as automatic force majeure, without even requiring notice, gives the Contractor a standing excuse for months of schedule slippage every year.",
+          "source_page": 2
+        }
+      ]
+    }
+  ]
+}
