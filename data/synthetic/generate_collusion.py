@@ -65,6 +65,20 @@ def _stable_bank_ref(name: str, prefix: str) -> str:
     return f"{prefix}-{stable_id('bank-suffix', name)[:4].upper()}"
 
 
+def _unique_bank_ref(name: str, unique_index: int) -> str:
+    """Per-vendor bank ref whose *prefix* (bank name) is unique to this vendor --
+    used for Cluster A (bank isn't one of their planted signals) and independents
+    (must not accidentally collide with each other or with any cluster's shared
+    prefix). `unique_index` is the vendor's position in a fixed, non-Cluster-B
+    ordering -- sequential, not hash-derived, so uniqueness is guaranteed
+    rather than merely low-probability (a hashed 2-digit tag still collided
+    once in testing: 13 vendors into a 4-bank x 90-tag space is enough for
+    a real, if infrequent, birthday-problem collision).
+    """
+    bank = random.Random(name).choice(["ICICI", "AXIS", "SBI", "HDFC"])
+    return _stable_bank_ref(name, f"{bank}{unique_index:02d}")
+
+
 def _stable_ip(name: str) -> str:
     h = int(stable_id("ip", name)[:8], 16)
     return f"{100 + h % 100}.{h % 256}.{(h // 256) % 256}.{(h // 65536) % 256}"
@@ -86,7 +100,9 @@ def _build_vendors() -> list[dict]:
             "id": stable_id("collusion_vendor", name),
             "name": name,
             "registration_address": CLUSTER_A_ADDRESS.format(unit=CLUSTER_A_UNITS[i]),
-            "bank_account_ref": _stable_bank_ref(name, "SBI"),
+            # Bank is deliberately NOT a shared signal for Cluster A (their
+            # planted signals are IP subnet + address + timing + price only).
+            "bank_account_ref": _unique_bank_ref(name, i),
             "ip_address": f"{CLUSTER_A_SUBNET}.{11 + i}",
             "cluster": "cluster_a",
         })
@@ -104,12 +120,13 @@ def _build_vendors() -> list[dict]:
             "cluster": "cluster_b",
         })
 
-    for name in INDEPENDENT_VENDORS:
+    for i, name in enumerate(INDEPENDENT_VENDORS):
         vendors.append({
             "id": stable_id("collusion_vendor", name),
             "name": name,
             "registration_address": f"{_stable_street_number(name, 'address-num')} {name.split()[0]} Road, Chennai, Tamil Nadu 6000{_stable_pincode_suffix(name)}",
-            "bank_account_ref": _stable_bank_ref(name, random.Random(name).choice(["ICICI", "AXIS", "SBI", "HDFC"])),
+            # Offset past Cluster A's indices (0-2) so the two groups never share a unique_index.
+            "bank_account_ref": _unique_bank_ref(name, len(CLUSTER_A_VENDORS) + i),
             "ip_address": _stable_ip(name),
             "cluster": "independent",
         })
@@ -232,6 +249,16 @@ def main() -> None:
     others = [v for v in vendors if v["cluster"] != "cluster_a"]
     assert not any(v["registration_address"] in a_addresses for v in others), "Cluster A address leaked"
     assert not any(".".join(v["ip_address"].split(".")[:3]) in a_subnets for v in others), "Cluster A subnet leaked"
+
+    # No two vendors outside Cluster B should ever share a bank-account
+    # prefix -- a real bug once caught the collusion engine off guard: with
+    # only 4 bank names shared across 10+ vendors, pigeonhole collisions were
+    # near-guaranteed and bridged Cluster A to random independents.
+    non_b_vendors = [v for v in vendors if v["cluster"] != "cluster_b"]
+    non_b_prefixes = [v["bank_account_ref"].rsplit("-", 1)[0] for v in non_b_vendors]
+    assert len(non_b_prefixes) == len(set(non_b_prefixes)), \
+        "Every non-Cluster-B vendor must have a unique bank prefix (no incidental collisions)"
+    assert not (set(non_b_prefixes) & bank_prefixes), "A non-Cluster-B vendor collided with Cluster B's shared prefix"
 
     print("[collusion] all AC checks passed")
 

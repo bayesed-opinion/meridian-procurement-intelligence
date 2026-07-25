@@ -9,3 +9,4 @@ pydantic-settings
 google-genai
 google-cloud-speech
 google-cloud-texttospeech
+networkx

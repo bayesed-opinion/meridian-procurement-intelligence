@@ -4,7 +4,7 @@
       "id": "63a981bb-0e25-5ef4-8c1e-eb77ccc7b4b1",
       "name": "AlphaBuilders",
       "registration_address": "42 Commerce Street, Units A, Chennai, Tamil Nadu 600001",
-      "bank_account_ref": "SBI-02F6",
+      "bank_account_ref": "SBI00-02F6",
       "ip_address": "192.168.1.11",
       "cluster": "cluster_a"
     },
@@ -12,7 +12,7 @@
       "id": "5f187916-e83c-561b-baf4-b4d016d317aa",
       "name": "AlphaCon",
       "registration_address": "42 Commerce Street, Units B, Chennai, Tamil Nadu 600001",
-      "bank_account_ref": "SBI-CA35",
+      "bank_account_ref": "HDFC01-CA35",
       "ip_address": "192.168.1.12",
       "cluster": "cluster_a"
     },
@@ -20,7 +20,7 @@
       "id": "6ad23795-56b6-528d-81d3-54e52c2bad3e",
       "name": "AlfaWorks",
       "registration_address": "42 Commerce Street, Units C, Chennai, Tamil Nadu 600001",
-      "bank_account_ref": "SBI-6DB4",
+      "bank_account_ref": "ICICI02-6DB4",
       "ip_address": "192.168.1.13",
       "cluster": "cluster_a"
     },
@@ -60,7 +60,7 @@
       "id": "226c4885-085e-56f3-83f4-2c5994b634c7",
       "name": "Meridian Aggregates",
       "registration_address": "187 Meridian Road, Chennai, Tamil Nadu 600038",
-      "bank_account_ref": "ICICI-34A7",
+      "bank_account_ref": "ICICI03-34A7",
       "ip_address": "179.107.71.202",
       "cluster": "independent"
     },
@@ -68,7 +68,7 @@
       "id": "7c70da9f-2d45-5b23-99fe-8ebb39cc25be",
       "name": "Chennai Cement Co",
       "registration_address": "70 Chennai Road, Chennai, Tamil Nadu 600089",
-      "bank_account_ref": "SBI-9877",
+      "bank_account_ref": "SBI04-9877",
       "ip_address": "151.47.80.242",
       "cluster": "independent"
     },
@@ -76,7 +76,7 @@
       "id": "2fb36c28-ef1b-5b1c-808f-39c81697f62a",
       "name": "TN Hardware Traders",
       "registration_address": "69 TN Road, Chennai, Tamil Nadu 600099",
-      "bank_account_ref": "ICICI-09C0",
+      "bank_account_ref": "ICICI05-09C0",
       "ip_address": "196.44.216.63",
       "cluster": "independent"
     },
@@ -84,7 +84,7 @@
       "id": "dbed02b6-2b68-5d5b-b086-a78f5c5b878a",
       "name": "Coastal Construction Supplies",
       "registration_address": "386 Coastal Road, Chennai, Tamil Nadu 600024",
-      "bank_account_ref": "ICICI-EFCA",
+      "bank_account_ref": "ICICI06-EFCA",
       "ip_address": "141.185.225.34",
       "cluster": "independent"
     },
@@ -92,7 +92,7 @@
       "id": "ac80d9a3-1c60-59d2-983c-e7a165c1d0eb",
       "name": "Anna Nagar Builders",
       "registration_address": "105 Anna Road, Chennai, Tamil Nadu 600007",
-      "bank_account_ref": "SBI-538B",
+      "bank_account_ref": "SBI07-538B",
       "ip_address": "191.31.236.193",
       "cluster": "independent"
     },
@@ -100,7 +100,7 @@
       "id": "04b68fd2-c16c-5483-a30c-df62c402b424",
       "name": "OMR Infra Solutions",
       "registration_address": "174 OMR Road, Chennai, Tamil Nadu 600090",
-      "bank_account_ref": "ICICI-CCEB",
+      "bank_account_ref": "ICICI08-CCEB",
       "ip_address": "101.89.119.117",
       "cluster": "independent"
     },
@@ -108,7 +108,7 @@
       "id": "a12caeb4-6cce-5abd-bf58-8bf87f5f2ddb",
       "name": "Velachery Materials",
       "registration_address": "235 Velachery Road, Chennai, Tamil Nadu 600067",
-      "bank_account_ref": "AXIS-A86B",
+      "bank_account_ref": "AXIS09-A86B",
       "ip_address": "147.23.181.125",
       "cluster": "independent"
     },
@@ -116,7 +116,7 @@
       "id": "facc3a85-8120-58fb-9238-5bfc69a3ca53",
       "name": "Guindy Steel Traders",
       "registration_address": "4 Guindy Road, Chennai, Tamil Nadu 600026",
-      "bank_account_ref": "AXIS-D44E",
+      "bank_account_ref": "AXIS10-D44E",
       "ip_address": "140.80.71.183",
       "cluster": "independent"
     },
@@ -124,7 +124,7 @@
       "id": "ea870d32-9f9d-5746-8820-8cef106f870c",
       "name": "Porur Concrete Works",
       "registration_address": "186 Porur Road, Chennai, Tamil Nadu 600045",
-      "bank_account_ref": "HDFC-41A6",
+      "bank_account_ref": "HDFC11-41A6",
       "ip_address": "169.17.126.77",
       "cluster": "independent"
     },
@@ -132,7 +132,7 @@
       "id": "5a965165-f11a-5f7c-9fee-5d21fba28560",
       "name": "Adyar Construction Co",
       "registration_address": "327 Adyar Road, Chennai, Tamil Nadu 600088",
-      "bank_account_ref": "ICICI-B52F",
+      "bank_account_ref": "ICICI12-B52F",
       "ip_address": "129.217.74.205",
       "cluster": "independent"
     }

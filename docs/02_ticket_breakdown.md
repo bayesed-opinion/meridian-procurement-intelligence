@@ -113,7 +113,7 @@
 - **Hours:** 4
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** false
 - **Labels:** `data`
@@ -536,7 +536,7 @@
 - **Hours:** 5
 - **Priority:** P2
 - **Tier:** 2
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-207]
 - **schema_change:** false
 - **Labels:** `backend`, `data`
