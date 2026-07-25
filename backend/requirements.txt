@@ -17,9 +17,20 @@ pydantic-settings>=2.7.0
 
 # Google Cloud / AI
 google-genai>=1.0.0
-google-cloud-speech>=2.28.0
+google-cloud-speech>=2.28.0  # only used for streaming STT (T-213 live mic) — see backend/app/voice/stt.py
 google-cloud-texttospeech>=2.24.0
 google-cloud-aiplatform>=1.75.0
+
+# Speech-to-Text (T-210) — faster-whisper "small" is the primary batch STT
+# engine (measured 91.4% accuracy on English vs. Google Cloud STT's 79.1% —
+# see scripts/test_stt.py / scripts/test_stt_local_models.py). Deploy target
+# (T-314) almost certainly has no GPU — installing plain `torch`/`torchaudio`
+# here (no --index-url) pulls the CPU wheel, which is what production wants;
+# the CUDA build used for local dev testing is a separate, much larger
+# install and should NOT be what ships.
+faster-whisper>=1.0.0
+torch>=2.9.0
+torchaudio>=2.9.0
 
 # Document Processing
 PyMuPDF>=1.25.0
