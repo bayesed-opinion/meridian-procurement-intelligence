@@ -1,0 +1,52 @@
+[
+  {
+    "id": "6201116b-b6c3-5c6c-a20b-e62ce4c37a6d",
+    "name": "BuildCorp",
+    "registration_address": "14 Industrial Estate Road, Chennai, Tamil Nadu 600058",
+    "bank_account_ref": "HDFC-1123-BC",
+    "contact_info": {
+      "email": "contact@buildcorp.example.com",
+      "phone": "+91-44-2200-8031"
+    }
+  },
+  {
+    "id": "c7c5c26f-e104-59e5-a17f-a0b26a72e3fe",
+    "name": "SteelPro",
+    "registration_address": "22 Foundry Lane, Ambattur Industrial Estate, Chennai 600058",
+    "bank_account_ref": "ICICI-2245-SP",
+    "contact_info": {
+      "email": "contact@steelpro.example.com",
+      "phone": "+91-44-2200-8790"
+    }
+  },
+  {
+    "id": "b3e50507-8e35-55c5-9e15-b05f363a8b4e",
+    "name": "ConMat",
+    "registration_address": "7 Materials Market Road, Guindy, Chennai 600032",
+    "bank_account_ref": "SBI-3367-CM",
+    "contact_info": {
+      "email": "contact@conmat.example.com",
+      "phone": "+91-44-2200-3229"
+    }
+  },
+  {
+    "id": "08fb536d-3473-5583-b6bb-83e89dc6e688",
+    "name": "QuickBuild",
+    "registration_address": "3 Emergency Services Plaza, T. Nagar, Chennai 600017",
+    "bank_account_ref": "AXIS-4489-QB",
+    "contact_info": {
+      "email": "contact@quickbuild.example.com",
+      "phone": "+91-44-2200-3273"
+    }
+  },
+  {
+    "id": "1def16e0-d934-54b5-8340-a74865ef6827",
+    "name": "ReliaCorp",
+    "registration_address": "51 Anna Salai, Chennai, Tamil Nadu 600002",
+    "bank_account_ref": "HDFC-5512-RC",
+    "contact_info": {
+      "email": "contact@reliacorp.example.com",
+      "phone": "+91-44-2200-5553"
+    }
+  }
+]

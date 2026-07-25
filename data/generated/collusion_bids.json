@@ -1,0 +1,864 @@
+{
+  "vendors": [
+    {
+      "id": "63a981bb-0e25-5ef4-8c1e-eb77ccc7b4b1",
+      "name": "AlphaBuilders",
+      "registration_address": "42 Commerce Street, Units A, Chennai, Tamil Nadu 600001",
+      "bank_account_ref": "SBI-02F6",
+      "ip_address": "192.168.1.11",
+      "cluster": "cluster_a"
+    },
+    {
+      "id": "5f187916-e83c-561b-baf4-b4d016d317aa",
+      "name": "AlphaCon",
+      "registration_address": "42 Commerce Street, Units B, Chennai, Tamil Nadu 600001",
+      "bank_account_ref": "SBI-CA35",
+      "ip_address": "192.168.1.12",
+      "cluster": "cluster_a"
+    },
+    {
+      "id": "6ad23795-56b6-528d-81d3-54e52c2bad3e",
+      "name": "AlfaWorks",
+      "registration_address": "42 Commerce Street, Units C, Chennai, Tamil Nadu 600001",
+      "bank_account_ref": "SBI-6DB4",
+      "ip_address": "192.168.1.13",
+      "cluster": "cluster_a"
+    },
+    {
+      "id": "0258cae9-c73a-55ef-9133-2feda2d762b1",
+      "name": "MetalWorks",
+      "registration_address": "18 Foundry Road, Ambattur, Chennai, Tamil Nadu 600053",
+      "bank_account_ref": "HDFC-0042-F389",
+      "ip_address": "109.253.219.76",
+      "cluster": "cluster_b"
+    },
+    {
+      "id": "209492b1-bae7-5505-a8e3-8b7bb873aa27",
+      "name": "SteelStar",
+      "registration_address": "18 Foundry Road, Ambattur, Chennai, Tamil Nadu 600053",
+      "bank_account_ref": "HDFC-0042-96B7",
+      "ip_address": "120.56.16.88",
+      "cluster": "cluster_b"
+    },
+    {
+      "id": "983522b0-d2ed-5e4e-ba50-2c8c0d62b13a",
+      "name": "IronCore",
+      "registration_address": "63 Industrial Layout, Chennai, Tamil Nadu 600020",
+      "bank_account_ref": "HDFC-0042-9FB9",
+      "ip_address": "110.126.27.159",
+      "cluster": "cluster_b"
+    },
+    {
+      "id": "369007ff-6b16-5ea1-ad3c-e66365aed5b8",
+      "name": "AlloyCraft",
+      "registration_address": "86 Industrial Layout, Chennai, Tamil Nadu 600057",
+      "bank_account_ref": "HDFC-0042-9AA9",
+      "ip_address": "180.112.239.30",
+      "cluster": "cluster_b"
+    },
+    {
+      "id": "226c4885-085e-56f3-83f4-2c5994b634c7",
+      "name": "Meridian Aggregates",
+      "registration_address": "187 Meridian Road, Chennai, Tamil Nadu 600038",
+      "bank_account_ref": "ICICI-34A7",
+      "ip_address": "179.107.71.202",
+      "cluster": "independent"
+    },
+    {
+      "id": "7c70da9f-2d45-5b23-99fe-8ebb39cc25be",
+      "name": "Chennai Cement Co",
+      "registration_address": "70 Chennai Road, Chennai, Tamil Nadu 600089",
+      "bank_account_ref": "SBI-9877",
+      "ip_address": "151.47.80.242",
+      "cluster": "independent"
+    },
+    {
+      "id": "2fb36c28-ef1b-5b1c-808f-39c81697f62a",
+      "name": "TN Hardware Traders",
+      "registration_address": "69 TN Road, Chennai, Tamil Nadu 600099",
+      "bank_account_ref": "ICICI-09C0",
+      "ip_address": "196.44.216.63",
+      "cluster": "independent"
+    },
+    {
+      "id": "dbed02b6-2b68-5d5b-b086-a78f5c5b878a",
+      "name": "Coastal Construction Supplies",
+      "registration_address": "386 Coastal Road, Chennai, Tamil Nadu 600024",
+      "bank_account_ref": "ICICI-EFCA",
+      "ip_address": "141.185.225.34",
+      "cluster": "independent"
+    },
+    {
+      "id": "ac80d9a3-1c60-59d2-983c-e7a165c1d0eb",
+      "name": "Anna Nagar Builders",
+      "registration_address": "105 Anna Road, Chennai, Tamil Nadu 600007",
+      "bank_account_ref": "SBI-538B",
+      "ip_address": "191.31.236.193",
+      "cluster": "independent"
+    },
+    {
+      "id": "04b68fd2-c16c-5483-a30c-df62c402b424",
+      "name": "OMR Infra Solutions",
+      "registration_address": "174 OMR Road, Chennai, Tamil Nadu 600090",
+      "bank_account_ref": "ICICI-CCEB",
+      "ip_address": "101.89.119.117",
+      "cluster": "independent"
+    },
+    {
+      "id": "a12caeb4-6cce-5abd-bf58-8bf87f5f2ddb",
+      "name": "Velachery Materials",
+      "registration_address": "235 Velachery Road, Chennai, Tamil Nadu 600067",
+      "bank_account_ref": "AXIS-A86B",
+      "ip_address": "147.23.181.125",
+      "cluster": "independent"
+    },
+    {
+      "id": "facc3a85-8120-58fb-9238-5bfc69a3ca53",
+      "name": "Guindy Steel Traders",
+      "registration_address": "4 Guindy Road, Chennai, Tamil Nadu 600026",
+      "bank_account_ref": "AXIS-D44E",
+      "ip_address": "140.80.71.183",
+      "cluster": "independent"
+    },
+    {
+      "id": "ea870d32-9f9d-5746-8820-8cef106f870c",
+      "name": "Porur Concrete Works",
+      "registration_address": "186 Porur Road, Chennai, Tamil Nadu 600045",
+      "bank_account_ref": "HDFC-41A6",
+      "ip_address": "169.17.126.77",
+      "cluster": "independent"
+    },
+    {
+      "id": "5a965165-f11a-5f7c-9fee-5d21fba28560",
+      "name": "Adyar Construction Co",
+      "registration_address": "327 Adyar Road, Chennai, Tamil Nadu 600088",
+      "bank_account_ref": "ICICI-B52F",
+      "ip_address": "129.217.74.205",
+      "cluster": "independent"
+    }
+  ],
+  "tenders": [
+    {
+      "id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "project_id": "77cc1de8-0174-5629-8d31-24c3a13995a2",
+      "name": "Tender Round 1",
+      "round": 1,
+      "status": "awarded",
+      "created_at": "2026-05-04T10:00:00"
+    },
+    {
+      "id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "project_id": "77cc1de8-0174-5629-8d31-24c3a13995a2",
+      "name": "Tender Round 2",
+      "round": 2,
+      "status": "awarded",
+      "created_at": "2026-05-18T10:00:00"
+    },
+    {
+      "id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "project_id": "77cc1de8-0174-5629-8d31-24c3a13995a2",
+      "name": "Tender Round 3",
+      "round": 3,
+      "status": "awarded",
+      "created_at": "2026-06-01T10:00:00"
+    },
+    {
+      "id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "project_id": "77cc1de8-0174-5629-8d31-24c3a13995a2",
+      "name": "Tender Round 4",
+      "round": 4,
+      "status": "awarded",
+      "created_at": "2026-06-15T10:00:00"
+    },
+    {
+      "id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "project_id": "77cc1de8-0174-5629-8d31-24c3a13995a2",
+      "name": "Tender Round 5",
+      "round": 5,
+      "status": "awarded",
+      "created_at": "2026-06-29T10:00:00"
+    }
+  ],
+  "bids": [
+    {
+      "id": "9c9ea05a-f67b-5857-9833-70e7b07a2083",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "63a981bb-0e25-5ef4-8c1e-eb77ccc7b4b1",
+      "price": 80463.78,
+      "submitted_at": "2026-05-04T09:59:08",
+      "ip_address": "192.168.1.11"
+    },
+    {
+      "id": "bfdea36c-9bf0-5b04-b067-c1a7aa6fda0d",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "5f187916-e83c-561b-baf4-b4d016d317aa",
+      "price": 79468.56,
+      "submitted_at": "2026-05-04T09:59:36",
+      "ip_address": "192.168.1.12"
+    },
+    {
+      "id": "66322699-a173-5e20-a2ce-49fe98f6007b",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "6ad23795-56b6-528d-81d3-54e52c2bad3e",
+      "price": 79236.79,
+      "submitted_at": "2026-05-04T10:00:39",
+      "ip_address": "192.168.1.13"
+    },
+    {
+      "id": "b24d0508-c8ac-56f8-839f-b43612a8e9ae",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "0258cae9-c73a-55ef-9133-2feda2d762b1",
+      "price": 72000.0,
+      "submitted_at": "2026-05-04T12:37:00",
+      "ip_address": "109.253.219.76"
+    },
+    {
+      "id": "94118d69-b577-5738-91b5-b36cea7adc89",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "209492b1-bae7-5505-a8e3-8b7bb873aa27",
+      "price": 84138.14,
+      "submitted_at": "2026-05-04T11:05:00",
+      "ip_address": "120.56.16.88"
+    },
+    {
+      "id": "ac7df557-f8dc-5786-b6da-0304e89c4922",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "983522b0-d2ed-5e4e-ba50-2c8c0d62b13a",
+      "price": 81373.48,
+      "submitted_at": "2026-05-04T11:35:00",
+      "ip_address": "110.126.27.159"
+    },
+    {
+      "id": "dcf1a718-5301-5c2c-aa0d-54d59a71e248",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "369007ff-6b16-5ea1-ad3c-e66365aed5b8",
+      "price": 81104.19,
+      "submitted_at": "2026-05-04T17:14:00",
+      "ip_address": "180.112.239.30"
+    },
+    {
+      "id": "2883c427-2200-5c85-a95b-bbedef6e9a88",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "226c4885-085e-56f3-83f4-2c5994b634c7",
+      "price": 80577.85,
+      "submitted_at": "2026-05-04T18:51:00",
+      "ip_address": "179.107.71.202"
+    },
+    {
+      "id": "803aa2cc-31fc-5415-a4e4-8832da511ef4",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "7c70da9f-2d45-5b23-99fe-8ebb39cc25be",
+      "price": 92340.41,
+      "submitted_at": "2026-05-04T15:44:00",
+      "ip_address": "151.47.80.242"
+    },
+    {
+      "id": "f8470208-800f-5cf7-85c0-1f9157818584",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "2fb36c28-ef1b-5b1c-808f-39c81697f62a",
+      "price": 79833.2,
+      "submitted_at": "2026-05-04T18:09:00",
+      "ip_address": "196.44.216.63"
+    },
+    {
+      "id": "ab67799f-6812-5b45-b9dd-b84bb650d842",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "dbed02b6-2b68-5d5b-b086-a78f5c5b878a",
+      "price": 74028.79,
+      "submitted_at": "2026-05-04T20:06:00",
+      "ip_address": "141.185.225.34"
+    },
+    {
+      "id": "61493e97-771b-55fc-b5f8-785d01d7c0f7",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "ac80d9a3-1c60-59d2-983c-e7a165c1d0eb",
+      "price": 70596.88,
+      "submitted_at": "2026-05-04T13:22:00",
+      "ip_address": "191.31.236.193"
+    },
+    {
+      "id": "4d7bb1db-ddba-5974-9f27-d06feb24f356",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "04b68fd2-c16c-5483-a30c-df62c402b424",
+      "price": 91729.84,
+      "submitted_at": "2026-05-05T05:16:00",
+      "ip_address": "101.89.119.117"
+    },
+    {
+      "id": "6523c0ae-73be-5709-844b-4e7e0feeb04d",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "a12caeb4-6cce-5abd-bf58-8bf87f5f2ddb",
+      "price": 90599.59,
+      "submitted_at": "2026-05-05T09:29:00",
+      "ip_address": "147.23.181.125"
+    },
+    {
+      "id": "5eda92c7-0640-5b2d-8ee7-bae51a42126d",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "facc3a85-8120-58fb-9238-5bfc69a3ca53",
+      "price": 83014.39,
+      "submitted_at": "2026-05-04T22:05:00",
+      "ip_address": "140.80.71.183"
+    },
+    {
+      "id": "1e308f91-a00f-50ab-9e75-325dc03cc3da",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "ea870d32-9f9d-5746-8820-8cef106f870c",
+      "price": 83457.14,
+      "submitted_at": "2026-05-05T06:39:00",
+      "ip_address": "169.17.126.77"
+    },
+    {
+      "id": "fba4775a-e621-5356-8112-fa35e0311c76",
+      "tender_id": "f38c23b4-2ebb-51c7-adbf-56940a2db0a0",
+      "vendor_id": "5a965165-f11a-5f7c-9fee-5d21fba28560",
+      "price": 92792.65,
+      "submitted_at": "2026-05-04T21:36:00",
+      "ip_address": "129.217.74.205"
+    },
+    {
+      "id": "6f665ef3-6c42-5476-b7f6-ea2e0fb7a523",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "63a981bb-0e25-5ef4-8c1e-eb77ccc7b4b1",
+      "price": 79173.55,
+      "submitted_at": "2026-05-18T10:00:35",
+      "ip_address": "192.168.1.11"
+    },
+    {
+      "id": "6f5ecb38-0e8f-5d60-bee8-fb90b94443d0",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "5f187916-e83c-561b-baf4-b4d016d317aa",
+      "price": 79477.56,
+      "submitted_at": "2026-05-18T10:00:29",
+      "ip_address": "192.168.1.12"
+    },
+    {
+      "id": "2efb52cd-6030-567d-9e97-9e01a9b7abf2",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "6ad23795-56b6-528d-81d3-54e52c2bad3e",
+      "price": 80931.63,
+      "submitted_at": "2026-05-18T09:59:42",
+      "ip_address": "192.168.1.13"
+    },
+    {
+      "id": "c94f2c4e-e1a1-5b99-9943-0f2869981ab1",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "0258cae9-c73a-55ef-9133-2feda2d762b1",
+      "price": 90032.32,
+      "submitted_at": "2026-05-18T12:24:00",
+      "ip_address": "109.253.219.76"
+    },
+    {
+      "id": "c3df06a1-3f17-5ec2-9b02-cfa4107fff03",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "209492b1-bae7-5505-a8e3-8b7bb873aa27",
+      "price": 72000.0,
+      "submitted_at": "2026-05-18T15:29:00",
+      "ip_address": "120.56.16.88"
+    },
+    {
+      "id": "2f10c833-195f-5062-8094-1c926418694f",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "983522b0-d2ed-5e4e-ba50-2c8c0d62b13a",
+      "price": 87045.31,
+      "submitted_at": "2026-05-18T16:10:00",
+      "ip_address": "110.126.27.159"
+    },
+    {
+      "id": "649e7303-7ee1-5f97-90dd-46f3fc51b81b",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "369007ff-6b16-5ea1-ad3c-e66365aed5b8",
+      "price": 83434.46,
+      "submitted_at": "2026-05-18T14:42:00",
+      "ip_address": "180.112.239.30"
+    },
+    {
+      "id": "5551e279-ba19-57d1-b1bf-91e44ed6e655",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "226c4885-085e-56f3-83f4-2c5994b634c7",
+      "price": 75475.38,
+      "submitted_at": "2026-05-19T07:41:00",
+      "ip_address": "179.107.71.202"
+    },
+    {
+      "id": "ff84c947-aa7f-5dfb-ba7d-51d61b37634e",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "7c70da9f-2d45-5b23-99fe-8ebb39cc25be",
+      "price": 69999.27,
+      "submitted_at": "2026-05-19T06:10:00",
+      "ip_address": "151.47.80.242"
+    },
+    {
+      "id": "1fe0de2e-56d1-5db4-aee4-74d595382baf",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "2fb36c28-ef1b-5b1c-808f-39c81697f62a",
+      "price": 82955.92,
+      "submitted_at": "2026-05-18T17:10:00",
+      "ip_address": "196.44.216.63"
+    },
+    {
+      "id": "b864d1ec-4691-5bb1-be2b-142ece5236d8",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "dbed02b6-2b68-5d5b-b086-a78f5c5b878a",
+      "price": 80943.29,
+      "submitted_at": "2026-05-18T18:59:00",
+      "ip_address": "141.185.225.34"
+    },
+    {
+      "id": "912ab7dc-bb0a-5164-be1c-b05abadd4772",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "ac80d9a3-1c60-59d2-983c-e7a165c1d0eb",
+      "price": 85919.99,
+      "submitted_at": "2026-05-19T03:14:00",
+      "ip_address": "191.31.236.193"
+    },
+    {
+      "id": "e52fb85b-a215-5531-a6c1-245d701d8c1d",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "04b68fd2-c16c-5483-a30c-df62c402b424",
+      "price": 87169.2,
+      "submitted_at": "2026-05-18T11:14:00",
+      "ip_address": "101.89.119.117"
+    },
+    {
+      "id": "f144c784-4f7f-5146-857f-e6cf08690867",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "a12caeb4-6cce-5abd-bf58-8bf87f5f2ddb",
+      "price": 91010.47,
+      "submitted_at": "2026-05-18T20:25:00",
+      "ip_address": "147.23.181.125"
+    },
+    {
+      "id": "2e1c90db-c9f3-587c-b052-d8f301730330",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "facc3a85-8120-58fb-9238-5bfc69a3ca53",
+      "price": 75496.74,
+      "submitted_at": "2026-05-18T16:58:00",
+      "ip_address": "140.80.71.183"
+    },
+    {
+      "id": "bc35b409-18e9-56f7-970f-3e454fdb8a4a",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "ea870d32-9f9d-5746-8820-8cef106f870c",
+      "price": 94401.47,
+      "submitted_at": "2026-05-19T08:20:00",
+      "ip_address": "169.17.126.77"
+    },
+    {
+      "id": "a18964d7-ef49-50f1-97b8-63ce234bf112",
+      "tender_id": "90929cba-bab9-574e-88fa-f3f50bfe3105",
+      "vendor_id": "5a965165-f11a-5f7c-9fee-5d21fba28560",
+      "price": 73953.54,
+      "submitted_at": "2026-05-19T01:25:00",
+      "ip_address": "129.217.74.205"
+    },
+    {
+      "id": "adad6b77-0f5d-5b8e-b1e3-d33cf9e5c5f6",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "63a981bb-0e25-5ef4-8c1e-eb77ccc7b4b1",
+      "price": 79548.57,
+      "submitted_at": "2026-06-01T09:59:23",
+      "ip_address": "192.168.1.11"
+    },
+    {
+      "id": "9fbbae7e-0685-554f-8bf6-99e50a9396d5",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "5f187916-e83c-561b-baf4-b4d016d317aa",
+      "price": 80470.38,
+      "submitted_at": "2026-06-01T09:59:36",
+      "ip_address": "192.168.1.12"
+    },
+    {
+      "id": "b04c768c-7484-567f-930a-92ad8bbdbea2",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "6ad23795-56b6-528d-81d3-54e52c2bad3e",
+      "price": 79544.46,
+      "submitted_at": "2026-06-01T10:00:13",
+      "ip_address": "192.168.1.13"
+    },
+    {
+      "id": "c3b9980c-9bcc-50c2-a2c5-88db6ff7b7f1",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "0258cae9-c73a-55ef-9133-2feda2d762b1",
+      "price": 86350.37,
+      "submitted_at": "2026-06-01T17:23:00",
+      "ip_address": "109.253.219.76"
+    },
+    {
+      "id": "bf02e399-a03c-54b1-a389-9d15c939ca08",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "209492b1-bae7-5505-a8e3-8b7bb873aa27",
+      "price": 81382.76,
+      "submitted_at": "2026-06-01T13:32:00",
+      "ip_address": "120.56.16.88"
+    },
+    {
+      "id": "48046d0f-f7c8-53e2-83a6-f70244b75b26",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "983522b0-d2ed-5e4e-ba50-2c8c0d62b13a",
+      "price": 72000.0,
+      "submitted_at": "2026-06-01T18:05:00",
+      "ip_address": "110.126.27.159"
+    },
+    {
+      "id": "1633cad9-d4dc-5c27-9ef9-36ed4f6f6d1a",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "369007ff-6b16-5ea1-ad3c-e66365aed5b8",
+      "price": 88678.64,
+      "submitted_at": "2026-06-01T12:09:00",
+      "ip_address": "180.112.239.30"
+    },
+    {
+      "id": "faa33106-a172-5319-b04e-0ac08b0d1999",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "226c4885-085e-56f3-83f4-2c5994b634c7",
+      "price": 85568.49,
+      "submitted_at": "2026-06-02T07:27:00",
+      "ip_address": "179.107.71.202"
+    },
+    {
+      "id": "5fbaeee5-e63a-5bd9-8d20-f2afe2489996",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "7c70da9f-2d45-5b23-99fe-8ebb39cc25be",
+      "price": 84699.45,
+      "submitted_at": "2026-06-01T22:24:00",
+      "ip_address": "151.47.80.242"
+    },
+    {
+      "id": "fe871aac-c659-5ff7-8ee8-f886bd8cbe11",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "2fb36c28-ef1b-5b1c-808f-39c81697f62a",
+      "price": 84684.88,
+      "submitted_at": "2026-06-02T00:33:00",
+      "ip_address": "196.44.216.63"
+    },
+    {
+      "id": "5ad607ad-e369-5650-b56d-0b7b1be15fd2",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "dbed02b6-2b68-5d5b-b086-a78f5c5b878a",
+      "price": 75039.6,
+      "submitted_at": "2026-06-02T03:55:00",
+      "ip_address": "141.185.225.34"
+    },
+    {
+      "id": "71024b9a-bfc0-56a4-862f-cb0f239dc388",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "ac80d9a3-1c60-59d2-983c-e7a165c1d0eb",
+      "price": 94388.06,
+      "submitted_at": "2026-06-02T07:46:00",
+      "ip_address": "191.31.236.193"
+    },
+    {
+      "id": "f9777ed0-068f-55ec-a4e0-c7bd0f42ab8e",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "04b68fd2-c16c-5483-a30c-df62c402b424",
+      "price": 71207.45,
+      "submitted_at": "2026-06-02T03:48:00",
+      "ip_address": "101.89.119.117"
+    },
+    {
+      "id": "b05490cb-b5a8-5198-add6-d9c7d74cd66a",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "a12caeb4-6cce-5abd-bf58-8bf87f5f2ddb",
+      "price": 75471.11,
+      "submitted_at": "2026-06-02T06:21:00",
+      "ip_address": "147.23.181.125"
+    },
+    {
+      "id": "1df5376d-f727-557f-b45f-7f60fb873d33",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "facc3a85-8120-58fb-9238-5bfc69a3ca53",
+      "price": 71123.46,
+      "submitted_at": "2026-06-01T23:10:00",
+      "ip_address": "140.80.71.183"
+    },
+    {
+      "id": "7a01d4bf-9ce1-51da-9ceb-9f00b32ba56c",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "ea870d32-9f9d-5746-8820-8cef106f870c",
+      "price": 80704.26,
+      "submitted_at": "2026-06-02T09:56:00",
+      "ip_address": "169.17.126.77"
+    },
+    {
+      "id": "2617b5d1-db99-56c2-b9a1-02006db526c1",
+      "tender_id": "ed41bf67-f35c-50a3-913b-f71982b7f630",
+      "vendor_id": "5a965165-f11a-5f7c-9fee-5d21fba28560",
+      "price": 88151.06,
+      "submitted_at": "2026-06-02T02:48:00",
+      "ip_address": "129.217.74.205"
+    },
+    {
+      "id": "0617ffdd-ad09-59c1-9dab-09a9df59369a",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "63a981bb-0e25-5ef4-8c1e-eb77ccc7b4b1",
+      "price": 80792.25,
+      "submitted_at": "2026-06-15T10:00:09",
+      "ip_address": "192.168.1.11"
+    },
+    {
+      "id": "e9a638de-dd91-541a-9ba4-5f2efc65742b",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "5f187916-e83c-561b-baf4-b4d016d317aa",
+      "price": 79613.01,
+      "submitted_at": "2026-06-15T10:00:25",
+      "ip_address": "192.168.1.12"
+    },
+    {
+      "id": "a3cefccc-35a4-5e1d-81ef-1980d5671b7e",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "6ad23795-56b6-528d-81d3-54e52c2bad3e",
+      "price": 80014.71,
+      "submitted_at": "2026-06-15T10:00:26",
+      "ip_address": "192.168.1.13"
+    },
+    {
+      "id": "e6f5acac-d5e4-5a9e-b3ff-4f6e1aed8a6b",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "0258cae9-c73a-55ef-9133-2feda2d762b1",
+      "price": 81105.19,
+      "submitted_at": "2026-06-15T16:48:00",
+      "ip_address": "109.253.219.76"
+    },
+    {
+      "id": "4d180cc5-4ede-5961-8e6d-526d24ffee4b",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "209492b1-bae7-5505-a8e3-8b7bb873aa27",
+      "price": 80597.07,
+      "submitted_at": "2026-06-15T11:38:00",
+      "ip_address": "120.56.16.88"
+    },
+    {
+      "id": "d16b3aa7-195d-5024-ae39-a243c1d0b342",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "983522b0-d2ed-5e4e-ba50-2c8c0d62b13a",
+      "price": 82808.52,
+      "submitted_at": "2026-06-15T11:07:00",
+      "ip_address": "110.126.27.159"
+    },
+    {
+      "id": "e4d594ca-ece8-5d03-b0b2-96eca20ddb2a",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "369007ff-6b16-5ea1-ad3c-e66365aed5b8",
+      "price": 72000.0,
+      "submitted_at": "2026-06-15T16:56:00",
+      "ip_address": "180.112.239.30"
+    },
+    {
+      "id": "dbe0e691-8f06-5909-8266-be1668771ff4",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "226c4885-085e-56f3-83f4-2c5994b634c7",
+      "price": 95589.0,
+      "submitted_at": "2026-06-15T19:15:00",
+      "ip_address": "179.107.71.202"
+    },
+    {
+      "id": "6830cd49-dc12-5bc8-9723-c0f294344e20",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "7c70da9f-2d45-5b23-99fe-8ebb39cc25be",
+      "price": 69621.9,
+      "submitted_at": "2026-06-16T04:05:00",
+      "ip_address": "151.47.80.242"
+    },
+    {
+      "id": "8fca21f7-3a16-5b87-89d0-6c7ec7b42f51",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "2fb36c28-ef1b-5b1c-808f-39c81697f62a",
+      "price": 70398.3,
+      "submitted_at": "2026-06-16T01:52:00",
+      "ip_address": "196.44.216.63"
+    },
+    {
+      "id": "5b376201-b049-5deb-8ec0-35a97f38e76f",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "dbed02b6-2b68-5d5b-b086-a78f5c5b878a",
+      "price": 69937.95,
+      "submitted_at": "2026-06-16T03:49:00",
+      "ip_address": "141.185.225.34"
+    },
+    {
+      "id": "cc903462-5411-531f-83aa-0c25fd8367a3",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "ac80d9a3-1c60-59d2-983c-e7a165c1d0eb",
+      "price": 71521.29,
+      "submitted_at": "2026-06-16T07:30:00",
+      "ip_address": "191.31.236.193"
+    },
+    {
+      "id": "603460d8-3ab8-5b7b-b5e1-5976507e5dbe",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "04b68fd2-c16c-5483-a30c-df62c402b424",
+      "price": 94511.76,
+      "submitted_at": "2026-06-15T15:16:00",
+      "ip_address": "101.89.119.117"
+    },
+    {
+      "id": "f7e8f179-660d-5be9-9dbf-95e7e89d541b",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "a12caeb4-6cce-5abd-bf58-8bf87f5f2ddb",
+      "price": 82774.87,
+      "submitted_at": "2026-06-16T05:27:00",
+      "ip_address": "147.23.181.125"
+    },
+    {
+      "id": "62e516e7-ca7e-5bb8-9c5c-f061e766d2ae",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "facc3a85-8120-58fb-9238-5bfc69a3ca53",
+      "price": 95002.16,
+      "submitted_at": "2026-06-16T03:48:00",
+      "ip_address": "140.80.71.183"
+    },
+    {
+      "id": "5ad8a6b9-a891-5332-a466-d54fc4a6bb75",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "ea870d32-9f9d-5746-8820-8cef106f870c",
+      "price": 88438.07,
+      "submitted_at": "2026-06-15T16:45:00",
+      "ip_address": "169.17.126.77"
+    },
+    {
+      "id": "7eea1e33-13fd-564e-9acc-9866b4346144",
+      "tender_id": "131afaf3-e2e7-55f4-a093-794fa6a5e2e6",
+      "vendor_id": "5a965165-f11a-5f7c-9fee-5d21fba28560",
+      "price": 76728.06,
+      "submitted_at": "2026-06-16T07:41:00",
+      "ip_address": "129.217.74.205"
+    },
+    {
+      "id": "60c31da7-2ba4-5ed5-80e4-a163e5cf2e9a",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "63a981bb-0e25-5ef4-8c1e-eb77ccc7b4b1",
+      "price": 80767.26,
+      "submitted_at": "2026-06-29T10:00:01",
+      "ip_address": "192.168.1.11"
+    },
+    {
+      "id": "cb5c9957-5cba-5627-a57a-3d3b3e794d97",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "5f187916-e83c-561b-baf4-b4d016d317aa",
+      "price": 79272.33,
+      "submitted_at": "2026-06-29T10:00:02",
+      "ip_address": "192.168.1.12"
+    },
+    {
+      "id": "9252dcdf-7422-5760-9b89-59ef1373ca65",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "6ad23795-56b6-528d-81d3-54e52c2bad3e",
+      "price": 79162.93,
+      "submitted_at": "2026-06-29T09:59:33",
+      "ip_address": "192.168.1.13"
+    },
+    {
+      "id": "b27c1204-639f-59fd-abeb-10255a96dbcf",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "0258cae9-c73a-55ef-9133-2feda2d762b1",
+      "price": 72000.0,
+      "submitted_at": "2026-06-29T11:37:00",
+      "ip_address": "109.253.219.76"
+    },
+    {
+      "id": "39f79a07-ffb5-5799-a4c8-2b653a2e169a",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "209492b1-bae7-5505-a8e3-8b7bb873aa27",
+      "price": 85933.33,
+      "submitted_at": "2026-06-29T14:00:00",
+      "ip_address": "120.56.16.88"
+    },
+    {
+      "id": "7b81b61a-64b7-549b-8dc6-e4e2f5b43803",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "983522b0-d2ed-5e4e-ba50-2c8c0d62b13a",
+      "price": 79365.51,
+      "submitted_at": "2026-06-29T11:14:00",
+      "ip_address": "110.126.27.159"
+    },
+    {
+      "id": "b670f8ff-5b9b-5c32-8e29-9054b5907f72",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "369007ff-6b16-5ea1-ad3c-e66365aed5b8",
+      "price": 79316.64,
+      "submitted_at": "2026-06-29T11:55:00",
+      "ip_address": "180.112.239.30"
+    },
+    {
+      "id": "b379e4fc-7a32-5632-8f49-8dfa33ef6b12",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "226c4885-085e-56f3-83f4-2c5994b634c7",
+      "price": 77252.0,
+      "submitted_at": "2026-06-30T02:15:00",
+      "ip_address": "179.107.71.202"
+    },
+    {
+      "id": "73cb9200-d85f-5066-aecb-1fcc96dc90a0",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "7c70da9f-2d45-5b23-99fe-8ebb39cc25be",
+      "price": 75797.36,
+      "submitted_at": "2026-06-30T01:13:00",
+      "ip_address": "151.47.80.242"
+    },
+    {
+      "id": "d5f33511-be7d-5243-8576-da7b1f0bbadb",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "2fb36c28-ef1b-5b1c-808f-39c81697f62a",
+      "price": 83098.55,
+      "submitted_at": "2026-06-30T09:59:00",
+      "ip_address": "196.44.216.63"
+    },
+    {
+      "id": "0d256800-2a3e-5c10-b811-d37373acdc4f",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "dbed02b6-2b68-5d5b-b086-a78f5c5b878a",
+      "price": 92706.73,
+      "submitted_at": "2026-06-30T04:30:00",
+      "ip_address": "141.185.225.34"
+    },
+    {
+      "id": "623c2ac6-472f-57d0-bde9-b2b96a66e230",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "ac80d9a3-1c60-59d2-983c-e7a165c1d0eb",
+      "price": 74803.92,
+      "submitted_at": "2026-06-30T01:51:00",
+      "ip_address": "191.31.236.193"
+    },
+    {
+      "id": "dcecf222-0b34-5b3c-88a7-292ed3d2b4c8",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "04b68fd2-c16c-5483-a30c-df62c402b424",
+      "price": 79397.68,
+      "submitted_at": "2026-06-29T13:06:00",
+      "ip_address": "101.89.119.117"
+    },
+    {
+      "id": "101e927a-1398-5fcb-b170-b3c7fa6e5cc3",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "a12caeb4-6cce-5abd-bf58-8bf87f5f2ddb",
+      "price": 86451.52,
+      "submitted_at": "2026-06-29T21:27:00",
+      "ip_address": "147.23.181.125"
+    },
+    {
+      "id": "5b371e99-e1de-5255-a817-9e4b8e1ace3a",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "facc3a85-8120-58fb-9238-5bfc69a3ca53",
+      "price": 79510.86,
+      "submitted_at": "2026-06-30T09:03:00",
+      "ip_address": "140.80.71.183"
+    },
+    {
+      "id": "664a8477-0a65-5d08-b256-179b479e0ff4",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "ea870d32-9f9d-5746-8820-8cef106f870c",
+      "price": 86854.21,
+      "submitted_at": "2026-06-30T06:06:00",
+      "ip_address": "169.17.126.77"
+    },
+    {
+      "id": "9efd9247-9e17-5860-b69e-af040477fdac",
+      "tender_id": "700048d5-ea6b-582e-b851-0c3822b14d9a",
+      "vendor_id": "5a965165-f11a-5f7c-9fee-5d21fba28560",
+      "price": 69697.15,
+      "submitted_at": "2026-06-30T09:21:00",
+      "ip_address": "129.217.74.205"
+    }
+  ]
+}

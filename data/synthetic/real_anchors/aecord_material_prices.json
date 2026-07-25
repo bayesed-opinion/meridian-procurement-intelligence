@@ -1,0 +1,38 @@
+{
+  "source": "AECORD Construction Cost Index 2026 (aecord.com/tools/construction-cost-index)",
+  "refreshed": "2026-03",
+  "cities_covered": 10,
+  "materials": {
+    "cement_opc_53_grade": {
+      "unit": "50kg bag",
+      "avg_inr": 384,
+      "range_inr": [
+        342,
+        433
+      ]
+    },
+    "cement_ppc": {
+      "unit": "50kg bag",
+      "avg_inr": 364,
+      "range_inr": null
+    },
+    "tmt_fe500d_12mm": {
+      "unit": "kg",
+      "avg_inr": 57,
+      "range_inr": [
+        50,
+        64
+      ]
+    },
+    "ready_mix_concrete_m20": {
+      "unit": "cubic metre",
+      "avg_inr": 5561,
+      "range_inr": null
+    },
+    "river_sand": {
+      "unit": "cubic metre",
+      "avg_inr": 2831,
+      "range_inr": null
+    }
+  }
+}

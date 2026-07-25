@@ -1,0 +1,11 @@
+date,material,price_inr_per_tonne,price_inr_per_litre,aipi
+2012-10-01,cement_opc,3978.0,,100.0
+2012-10-01,cement_ppc,3711.0,,100.0
+2012-10-01,tmt_fe500_12mm,45133.0,,100.0
+2012-10-01,structural_steel,41529.0,,100.0
+2012-10-01,diesel_pol,,46.95,100.0
+2025-12-01,cement_opc,4915.25,,123.56
+2025-12-01,cement_ppc,4237.29,,114.18
+2025-12-01,tmt_fe500_12mm,45760.0,,101.39
+2025-12-01,structural_steel,48410.0,,116.57
+2025-12-01,diesel_pol,,87.62,186.62

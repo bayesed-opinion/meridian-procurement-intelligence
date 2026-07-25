@@ -125,7 +125,7 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-107]
 - **schema_change:** false
 - **Labels:** `data`
@@ -353,7 +353,7 @@
 - **Hours:** 3
 - **Priority:** P2
 - **Tier:** 2
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** false
 - **Labels:** `data`
