@@ -25,16 +25,32 @@ equivalent server-side streaming API, and building a rolling-buffer
 pseudo-streaming pattern is real design work that's out of scope until
 T-212/T-213 actually need it. This is the one place Google Cloud STT is
 still used in this module.
+
+COLD-START PITFALL (found while comparing TTS voices, not obvious from
+casual testing): loading the whisper model takes ~6.3s. SILENCE_TIMEOUT_SECONDS
+only budgets 10s total for load+inference, so on a cold process the first
+request on a longer clip can time out — and because asyncio.wait_for()
+cancels the *await*, not the underlying thread, the model keeps loading in
+the background regardless. Without a lock, any request that arrives before
+that background load finishes sees `_whisper_model is None` and starts a
+*second* redundant load, which can cascade into several consecutive
+requests silently returning empty transcripts right after a server
+restart — no error raised, just wrong-looking silence. preload_model()
+below exists specifically so app startup pays this cost once, before real
+traffic arrives; call it from main.py's startup event.
 """
 
 import asyncio
+import threading
 from dataclasses import dataclass, field
 from typing import AsyncIterator, Optional
 
 FASTER_WHISPER_MODEL_SIZE = "small"
 
 # If nothing comes back within this window, treat it as silence rather than
-# hang — this is the "timeout handling for silence" AC.
+# hang — this is the "timeout handling for silence" AC. Assumes the model is
+# already warm (see preload_model()) — it is NOT sized to also cover a cold
+# model load.
 SILENCE_TIMEOUT_SECONDS = 10
 
 
@@ -60,14 +76,23 @@ def _empty_result() -> TranscriptResult:
 
 
 _whisper_model = None
+_whisper_model_lock = threading.Lock()
 
 
 def _get_whisper_model():
     """Lazily load and cache the faster-whisper model — loading weights on
     every call would be slow. Mirrors the singleton pattern in
-    llm_client.py's get_genai_client()."""
+    llm_client.py's get_genai_client().
+
+    Locked so concurrent callers (e.g. two requests arriving before the
+    first cold load finishes) block and share the one load instead of each
+    starting their own — see the module docstring's cold-start pitfall."""
     global _whisper_model
-    if _whisper_model is None:
+    if _whisper_model is not None:
+        return _whisper_model
+    with _whisper_model_lock:
+        if _whisper_model is not None:  # re-check: another thread may have won the race
+            return _whisper_model
         import torch
         from faster_whisper import WhisperModel
 
@@ -76,6 +101,15 @@ def _get_whisper_model():
         _whisper_model = WhisperModel(FASTER_WHISPER_MODEL_SIZE, device=device,
                                        compute_type=compute_type)
     return _whisper_model
+
+
+async def preload_model() -> None:
+    """
+    Call this once from main.py's FastAPI startup event so the ~6s cold
+    load happens at boot, not on the first real voice request. Safe to call
+    multiple times (idempotent — _get_whisper_model() is memoized).
+    """
+    await asyncio.to_thread(_get_whisper_model)
 
 
 def _resample_to_16k(audio_bytes: bytes, sample_rate_hertz: int):

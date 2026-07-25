@@ -50,6 +50,13 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup_event():
     logger.info("Meridian API starting...")
+    # Warm the STT model here, not on the first request — cold-loading it
+    # takes ~6s and, without this, the first request(s) after any restart
+    # can silently return empty transcripts. See backend/app/voice/stt.py
+    # module docstring ("COLD-START PITFALL") for the full story.
+    from app.voice.stt import preload_model
+    await preload_model()
+    logger.info("STT model preloaded.")
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"])
