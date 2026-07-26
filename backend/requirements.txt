@@ -1,6 +1,7 @@
 # Backend Dependencies
 fastapi
 uvicorn
+python-multipart
 sqlalchemy
 asyncpg
 greenlet

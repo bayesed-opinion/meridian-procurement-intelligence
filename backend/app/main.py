@@ -3,7 +3,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import collusion, health
+from app.api import collusion, contracts, health
 from app.config import settings
 from app.logging_config import configure_logging
 
@@ -21,8 +21,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Only collusion (T-305) and health (T-102) are registered so far -- other
-# engines' routers (contracts, ghostpo, vendors, voice, etc.) are still empty
-# stubs and get included here as each one lands.
+# Only collusion (T-305), health (T-102), and contracts (T-103) are
+# registered so far -- other engines' routers (ghostpo, vendors, voice, etc.)
+# are still empty stubs and get included here as each one lands.
 app.include_router(collusion.router)
 app.include_router(health.router)
+app.include_router(contracts.router)

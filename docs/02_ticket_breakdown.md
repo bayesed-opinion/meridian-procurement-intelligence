@@ -43,10 +43,11 @@
 - **Hours:** 2
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Completed by Hiruthik before he became unavailable; service account JSON key distributed to the team (dropped in repo root as `gcp_service_account.json`, gitignored — never commit it). Doc was stale (still showed `todo`); updated 2026-07-26 after confirming with Prashant. Unblocks T-210/T-211 (voice STT/TTS) on paper, though note the voice cut-line (EOD 2026-07-25) has already passed — confirm with the team whether voice work is still in scope before starting those.
 
 ### T-102: FastAPI Project Scaffolding
 - **assigned_to:** Hiruthik
@@ -68,10 +69,11 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-102]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Built by Prashant on 2026-07-26 as a stand-in while Hiruthik is unavailable, same branch as T-101/T-102 (`prashant/t101-schema-standin`). Validates via extension + `%PDF-` magic bytes (not just Content-Type header), stores under `{contract_id}.pdf` (not the client filename, to avoid path traversal/overwrite), and resolves/creates a demo `projects` row (`app/constants.py`, mirrors `data/synthetic/common.py`'s `DEMO_PROJECT_ID`) since there's no auth/project UI or seed data (T-116) yet. Verified live via real `curl` multipart uploads against a running `uvicorn` process, cross-checked against the DB row and the file on disk directly, both the 201 and 400 paths. Added `python-multipart` to `requirements.txt` (required by FastAPI for file uploads, wasn't there before).
 
 ### T-104: Text Extraction Pipeline
 - **assigned_to:** Hiruthik
