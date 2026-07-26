@@ -17,10 +17,11 @@
 - **Hours:** 4
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** true
 - **Labels:** `backend`, `data`
+- **Note:** Built by Prashant on 2026-07-26 as a stand-in while Hiruthik is unavailable, on branch `prashant/t101-schema-standin` (not merged to `dev` directly) so Hiruthik can review/reconcile on return. See `docs/T101_HANDOFF.md` (gitignored, shared out-of-band) for full build notes.
 
 ### T-118: Invoice Schema Extension
 - **assigned_to:** Hiruthik
@@ -29,10 +30,11 @@
 - **Hours:** 2
 - **Priority:** P0
 - **Tier:** 1
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-101]
 - **schema_change:** true
 - **Labels:** `backend`, `data`
+- **Note:** Folded into the same T-101 stand-in commit (2026-07-26) -- see T-101's note above.
 
 ### T-122: GCP Project + API Credentials Setup
 - **assigned_to:** Hiruthik
@@ -53,10 +55,11 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-101]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Built by Prashant on 2026-07-26 as a stand-in while Hiruthik is unavailable, same branch as T-101 (`prashant/t101-schema-standin`). Folder structure + SQLAlchemy models were already satisfied by T-101; added `/health` (real DB ping, 503 on failure), CORS middleware (`CORS_ORIGINS` env var, defaults to frontend's Vite port), and structured `key=value` logging (`app/logging_config.py`) covering app + uvicorn logs. Verified live: 200/503 health responses, CORS preflight allow/deny, and startup/request log format.
 
 ### T-103: Document Upload Endpoint
 - **assigned_to:** Hiruthik

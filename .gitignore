@@ -12,3 +12,7 @@ build/
 .ipynb_checkpoints/
 data/synthetic/tests/
 CLAUDE.md
+gcp_service_account.json
+*service_account*.json
+*credentials*.json
+docs/T101_AND_T102_HANDOFF.md
