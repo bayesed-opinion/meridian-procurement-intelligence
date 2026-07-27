@@ -16,3 +16,8 @@ gcp_service_account.json
 *service_account*.json
 *credentials*.json
 docs/T101_AND_T102_HANDOFF.md
+
+# Runtime-uploaded contract PDFs (app/api/contracts.py creates this dir itself
+# via mkdir(parents=True, exist_ok=True) -- nothing needs to be checked in here)
+uploads/*
+!uploads/.gitkeep

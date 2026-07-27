@@ -3,7 +3,7 @@
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +14,7 @@ from app.models.contract import Contract
 from app.models.enums import ContractStatus
 from app.models.project import Project
 from app.schemas.contracts import ContractUploadResponse
+from app.workers.contract_pipeline import run_extraction
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
 
@@ -82,6 +83,7 @@ async def _create_contract_row(
 
 @router.post("/upload", response_model=ContractUploadResponse, status_code=201)
 async def upload_contract(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ) -> ContractUploadResponse:
@@ -93,6 +95,11 @@ async def upload_contract(
     contract_id = uuid.uuid4()
     file_path = _store_pdf(contract_id, content)
     contract = await _create_contract_row(db, contract_id, file.filename, file_path)
+
+    # T-104: extraction (and, eventually, the rest of the pipeline) runs after
+    # this response is sent -- see app/workers/contract_pipeline.py for why
+    # this can't run synchronously inside the request.
+    background_tasks.add_task(run_extraction, contract.id)
 
     return ContractUploadResponse(
         contract_id=contract.id,
