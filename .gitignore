@@ -21,3 +21,7 @@ docs/T101_AND_T102_HANDOFF.md
 # via mkdir(parents=True, exist_ok=True) -- nothing needs to be checked in here)
 uploads/*
 !uploads/.gitkeep
+
+# Credentials (NEVER commit these)
+credentials/
+*.json.key

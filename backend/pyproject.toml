@@ -1,6 +1,21 @@
 [project]
 name = "meridian-backend"
-version = "0.1.0"
-description = "Meridian Backend"
+version = "1.0.0"
+description = "Meridian — AI Procurement Analyst Backend"
 requires-python = ">=3.12"
 dependencies = []
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501"]

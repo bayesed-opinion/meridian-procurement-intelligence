@@ -11,12 +11,12 @@ from app.config import settings
 from app.constants import DEMO_ORG_ID, DEMO_PROJECT_ID
 from app.database import get_db
 from app.models.contract import Contract
-from app.models.enums import ContractStatus
+from app.models.contract import ContractStatus
 from app.models.project import Project
 from app.schemas.contracts import ContractUploadResponse
 from app.workers.contract_pipeline import run_extraction
 
-router = APIRouter(prefix="/contracts", tags=["contracts"])
+router = APIRouter()
 
 PDF_MAGIC_BYTES = b"%PDF-"
 

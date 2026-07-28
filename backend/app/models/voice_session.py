@@ -1,35 +1,34 @@
-from __future__ import annotations
-
-from typing import Optional
-
 import uuid
+import enum
 from datetime import datetime
+from sqlalchemy import String, Text, ForeignKey, Index, DateTime, func, Enum as SAEnum
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import UUID, JSONB
+from app.models.base import Base
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text
-from sqlalchemy.dialects.postgresql import ENUM, JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.database import Base
-from app.models.enums import VoiceContext
-from app.models.mixins import uuid_pk
-
-voice_context_enum = ENUM(VoiceContext, name="voice_context")
-
+class VoiceContext(str, enum.Enum):
+    dashboard = "dashboard"
+    contract = "contract"
+    vendor = "vendor"
+    negotiation_sim = "negotiation_sim"
+    ghostpo = "ghostpo"
+    audit = "audit"
 
 class VoiceSession(Base):
     __tablename__ = "voice_sessions"
-    __table_args__ = (Index("idx_voice_sessions_user", "user_id", "started_at"),)
 
-    id: Mapped[uuid.UUID] = uuid_pk()
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    context_type: Mapped[VoiceContext] = mapped_column(voice_context_enum, nullable=False)
-    context_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True))
-    transcript: Mapped[Optional[str]] = mapped_column(Text)
-    intent: Mapped[Optional[str]] = mapped_column(String)
-    response_text: Mapped[Optional[str]] = mapped_column(Text)
-    audio_ref: Mapped[Optional[str]] = mapped_column(String)
-    cited_entities: Mapped[Optional[dict]] = mapped_column(JSONB)
-    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+    context_type: Mapped[VoiceContext] = mapped_column(SAEnum(VoiceContext, name="voice_context"))
+    context_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=True)
+    transcript: Mapped[str] = mapped_column(Text)
+    intent: Mapped[str] = mapped_column(String)
+    response_text: Mapped[str] = mapped_column(Text)
+    audio_ref: Mapped[str] = mapped_column(String)
+    cited_entities: Mapped[dict] = mapped_column(JSONB)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+    ended_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    user: Mapped["User"] = relationship(back_populates="voice_sessions")
+    __table_args__ = (
+        Index("idx_voice_sessions_user", "user_id", "started_at", postgresql_ops={"started_at": "DESC"}),
+    )

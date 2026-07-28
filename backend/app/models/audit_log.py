@@ -1,33 +1,26 @@
-from __future__ import annotations
-
-from typing import Optional
-
 import uuid
-from datetime import datetime
-
-from sqlalchemy import DateTime, Index, String, Text, func
-from sqlalchemy.dialects.postgresql import ENUM, JSONB, UUID
+import enum
+from sqlalchemy import String, Text, Index, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import UUID, JSONB
+from app.models.base import Base, TimestampMixin
 
-from app.database import Base
-from app.models.enums import ActorType
-from app.models.mixins import uuid_pk
+class ActorType(str, enum.Enum):
+    user = "user"
+    ai = "ai"
 
-actor_type_enum = ENUM(ActorType, name="actor_type")
-
-
-class AuditLog(Base):
+class AuditLog(TimestampMixin, Base):
     __tablename__ = "audit_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    entity_type: Mapped[str] = mapped_column(String)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    action: Mapped[str] = mapped_column(String)
+    actor: Mapped[ActorType] = mapped_column(SAEnum(ActorType, name="actor_type"))
+    reasoning: Mapped[str] = mapped_column(Text)
+    citations: Mapped[dict] = mapped_column(JSONB)
+
     __table_args__ = (
         Index("idx_audit_logs_entity", "entity_type", "entity_id"),
-        Index("idx_audit_logs_time", "created_at"),
+        Index("idx_audit_logs_time", "created_at", postgresql_ops={"created_at": "DESC"}),
     )
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    entity_type: Mapped[str] = mapped_column(String, nullable=False)
-    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    action: Mapped[str] = mapped_column(String, nullable=False)
-    actor: Mapped[ActorType] = mapped_column(actor_type_enum, nullable=False)
-    reasoning: Mapped[Optional[str]] = mapped_column(Text)
-    citations: Mapped[Optional[dict]] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,1 +1,191 @@
-export default function CollusionGraph() { return <div>CollusionGraph</div>; }
+import { useEffect, useState } from 'react'
+import { Share2 } from 'lucide-react'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { CollusionGraph as GraphViz } from '@/components/charts/CollusionGraph'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { analyzeCollusion } from '@/api/collusion'
+import type { CollusionData, CollusionEdge, CollusionNode } from '@/api/types'
+
+interface Detail {
+  title: string
+  body: string
+  kv: { k: string; v: string }[]
+}
+
+export default function CollusionGraph() {
+  const [data, setData] = useState<CollusionData | null>(null)
+  const [error, setError] = useState(false)
+  const [detail, setDetail] = useState<Detail | null>(null)
+
+  function load() {
+    setError(false)
+    setData(null)
+    analyzeCollusion('tender-2091')
+      .then(setData)
+      .catch(() => setError(true))
+  }
+
+  useEffect(load, [])
+
+  function showEdge(edge: CollusionEdge) {
+    setDetail({
+      title: `${edge.source} ↔ ${edge.target}`,
+      body: edge.signal,
+      kv: [
+        { k: 'Signal type', v: edge.kind },
+        { k: 'Weight', v: `${edge.weight} / 3` },
+      ],
+    })
+  }
+
+  function showNode(node: CollusionNode) {
+    const cluster = data?.clusters.find((c) => c.members.includes(node.id))
+    setDetail({
+      title: node.id,
+      body: cluster
+        ? `Member of a flagged cluster — ${cluster.label}.`
+        : 'No cross-bidder signals detected for this vendor.',
+      kv: [{ k: 'Cluster', v: cluster ? cluster.label : 'Independent' }],
+    })
+  }
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Tender screening · Mode 3"
+        title="Collusion Graph"
+        description="Signals that shouldn't correlate across independent bidders — shared IPs, bank accounts, registration overlap, synchronized timing. Click any edge or node to see the exact shared signal."
+      />
+
+      {error && (
+        <ErrorState
+          message="Couldn't load the collusion analysis."
+          onRetry={load}
+        />
+      )}
+
+      {!error && (
+        <div className="grid grid-cols-[1fr_300px] gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Share2 size={14} />
+                Signal graph
+              </CardTitle>
+              <span className="flex items-center gap-4 text-[11px]">
+                <span className="flex items-center gap-1.5 text-text-secondary">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: 'var(--accent-red)' }}
+                  />
+                  cluster A
+                </span>
+                <span className="flex items-center gap-1.5 text-text-secondary">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: 'var(--accent-amber)' }}
+                  />
+                  cluster B
+                </span>
+                <span className="flex items-center gap-1.5 text-text-secondary">
+                  <span className="h-2 w-2 rounded-full bg-text-muted" />
+                  independent
+                </span>
+              </span>
+            </CardHeader>
+            <div className="p-3">
+              {data ? (
+                <GraphViz
+                  nodes={data.nodes}
+                  edges={data.edges}
+                  onEdgeClick={showEdge}
+                  onNodeClick={showNode}
+                />
+              ) : (
+                <Skeleton className="h-[420px] w-full" />
+              )}
+            </div>
+          </Card>
+
+          <div className="flex flex-col gap-4">
+            {!data && (
+              <>
+                <Skeleton className="h-28 w-full" />
+                <Skeleton className="h-28 w-full" />
+              </>
+            )}
+            {data?.clusters.map((c) => (
+              <Card key={c.cluster_id} className="p-4">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[13px] font-semibold text-text-primary">
+                    {c.label}
+                  </span>
+                  <span className="text-xl font-bold text-accent-red">
+                    {c.score}
+                  </span>
+                </div>
+                <div className="mono mb-2 text-[10.5px] text-text-muted">
+                  COLLUSION SCORE / 100
+                </div>
+                <div className="text-xs leading-relaxed text-text-secondary">
+                  {c.members.join(' · ')}
+                </div>
+              </Card>
+            ))}
+            {data && data.clusters.length === 0 && (
+              <Card className="p-4 text-xs text-text-muted">
+                No collusion clusters detected for this tender.
+              </Card>
+            )}
+            <Card className="p-3.5 text-xs leading-relaxed text-text-muted">
+              Louvain community detection over the weighted signal graph.
+              Dataset contains deliberately planted clusters so detection runs
+              on known-answer cases.
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {detail && (
+        <div
+          className="fixed inset-0 z-20 flex justify-end bg-black/40"
+          onClick={() => setDetail(null)}
+        >
+          <div
+            className="h-full w-80 border-l border-border bg-bg-surface p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <span className="mono rounded bg-accent-blue/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-accent-blue">
+                Source &middot; shared signal
+              </span>
+              <button
+                onClick={() => setDetail(null)}
+                className="text-text-muted hover:text-text-primary"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="mb-3 text-sm font-semibold text-text-primary">
+              {detail.title}
+            </div>
+            <div className="mb-4 rounded-lg border-l-2 border-accent-blue bg-bg-elevated p-3 text-xs leading-relaxed text-text-secondary">
+              {detail.body}
+            </div>
+            {detail.kv.map((row) => (
+              <div
+                key={row.k}
+                className="flex justify-between border-b border-border py-2 text-xs"
+              >
+                <span className="text-text-secondary">{row.k}</span>
+                <span className="mono">{row.v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

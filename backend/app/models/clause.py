@@ -1,43 +1,52 @@
-from __future__ import annotations
-
-from typing import Optional
+"""Clause model — segmented contract clause with pgvector embeddings."""
 
 import uuid
-
-from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text
-from sqlalchemy.dialects.postgresql import ENUM, UUID
+import enum
+from typing import Optional
+from sqlalchemy import String, Text, Integer, ForeignKey, Index, CheckConstraint, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import UUID
+from pgvector.sqlalchemy import Vector
+from app.models.base import Base
 
-from app.database import Base
-from app.models.enums import ConfidenceLevel, RiskTier
-from app.models.mixins import uuid_pk
 
-risk_tier_enum = ENUM(RiskTier, name="risk_tier")
-confidence_level_enum = ENUM(ConfidenceLevel, name="confidence_level")
+class RiskTier(str, enum.Enum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+    unscored = "unscored"
 
-EMBEDDING_DIM = 768  # text-embedding-004
+
+class ConfidenceLevel(str, enum.Enum):
+    low = "low"
+    medium = "medium"
+    high = "high"
 
 
 class Clause(Base):
     __tablename__ = "clauses"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id"))
+    section_number: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    page: Mapped[int] = mapped_column(Integer)
+    text_content: Mapped[str] = mapped_column(Text)
+    category: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    risk_tier: Mapped[RiskTier] = mapped_column(
+        SAEnum(RiskTier, name="risk_tier"), default=RiskTier.unscored
+    )
+    explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    confidence: Mapped[Optional[ConfidenceLevel]] = mapped_column(
+        SAEnum(ConfidenceLevel, name="confidence_level"), nullable=True
+    )
+    embedding_vector = mapped_column(Vector(768), nullable=True)
+    llm_model_version: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+    # Relationships
+    contract: Mapped["Contract"] = relationship("Contract", back_populates="clauses")
+
     __table_args__ = (
-        CheckConstraint("page > 0", name="chk_clause_page"),
+        CheckConstraint("page > 0", name="chk_clause_page_positive"),
         Index("idx_clauses_contract_id", "contract_id"),
         Index("idx_clauses_risk_tier", "risk_tier"),
     )
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id"), nullable=False)
-    section_number: Mapped[Optional[str]] = mapped_column(String)
-    page: Mapped[int] = mapped_column(Integer, nullable=False)
-    text_content: Mapped[str] = mapped_column(Text, nullable=False)
-    category: Mapped[Optional[str]] = mapped_column(String)
-    risk_tier: Mapped[RiskTier] = mapped_column(risk_tier_enum, nullable=False, default=RiskTier.unscored)
-    explanation: Mapped[Optional[str]] = mapped_column(Text)
-    confidence: Mapped[Optional[ConfidenceLevel]] = mapped_column(confidence_level_enum)
-    embedding_vector: Mapped[Optional[list[float]]] = mapped_column(Vector(EMBEDDING_DIM))
-    llm_model_version: Mapped[Optional[str]] = mapped_column(String)
-
-    contract: Mapped["Contract"] = relationship(back_populates="clauses")
-    risk_signals: Mapped[list["RiskSignal"]] = relationship(back_populates="clause")

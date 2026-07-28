@@ -11,16 +11,15 @@ import uuid
 
 from sqlalchemy import select
 
-from app.database import AsyncSessionLocal
-from app.models.contract import Contract
-from app.models.enums import ContractStatus
+from app.database import async_session
+from app.models.contract import Contract, ContractStatus
 from app.utils.pdf_extractor import PDFExtractionError, extract_text
 
 logger = logging.getLogger(__name__)
 
 
 async def run_extraction(contract_id: uuid.UUID) -> None:
-    async with AsyncSessionLocal() as db:
+    async with async_session() as db:
         contract = (
             await db.execute(select(Contract).where(Contract.id == contract_id))
         ).scalar_one_or_none()

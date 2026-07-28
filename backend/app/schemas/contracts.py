@@ -6,7 +6,7 @@ import uuid
 
 from pydantic import BaseModel
 
-from app.models.enums import ContractStatus
+from app.models.contract import ContractStatus
 
 
 class ContractUploadResponse(BaseModel):
