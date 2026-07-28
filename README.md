@@ -249,6 +249,14 @@ The seed script populates the following data for development. **All IDs are dete
 | **Invoices** | 5 | 3 BuildCorp overages (>15%), 2 SteelPro late submissions |
 | **Risk Signals** | 14 | 9 clause-sourced + 5 invoice-sourced |
 
+> **T-120/T-121 note (2026-07-28 merge):** these 5 invoices are seeded with
+> `reconciled=False` on purpose — that's correct as-is, not a bug. They flip
+> to `True` only once **T-120 (Invoice Reconciliation Engine)** actually runs
+> against them. If you're picking up T-120: the invoice + risk_signal ground
+> truth here is already complete (T-121 is fully folded into this seed
+> script), so there's no seed-data setup left to do — go straight to writing
+> the reconciler.
+
 ---
 
 ## 📅 Timeline & Execution Plan (July 22–30)
