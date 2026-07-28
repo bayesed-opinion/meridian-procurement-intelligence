@@ -17,10 +17,11 @@
 - **Hours:** 4
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** true
 - **Labels:** `backend`, `data`
+- **Note:** Built by Prashant on 2026-07-26 as a stand-in while Hiruthik is unavailable, on branch `prashant/t101-schema-standin` (not merged to `dev` directly) so Hiruthik can review/reconcile on return. See `docs/T101_HANDOFF.md` (gitignored, shared out-of-band) for full build notes.
 
 ### T-118: Invoice Schema Extension
 - **assigned_to:** Hiruthik
@@ -29,10 +30,11 @@
 - **Hours:** 2
 - **Priority:** P0
 - **Tier:** 1
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-101]
 - **schema_change:** true
 - **Labels:** `backend`, `data`
+- **Note:** Folded into the same T-101 stand-in commit (2026-07-26) -- see T-101's note above.
 
 ### T-122: GCP Project + API Credentials Setup
 - **assigned_to:** Hiruthik
@@ -41,10 +43,11 @@
 - **Hours:** 2
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Completed by Hiruthik before he became unavailable; service account JSON key distributed to the team (dropped in repo root as `gcp_service_account.json`, gitignored — never commit it). Doc was stale (still showed `todo`); updated 2026-07-26 after confirming with Prashant. Unblocks T-210/T-211 (voice STT/TTS) on paper, though note the voice cut-line (EOD 2026-07-25) has already passed — confirm with the team whether voice work is still in scope before starting those.
 
 ### T-102: FastAPI Project Scaffolding
 - **assigned_to:** Hiruthik
@@ -53,10 +56,11 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-101]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Built by Prashant on 2026-07-26 as a stand-in while Hiruthik is unavailable, same branch as T-101 (`prashant/t101-schema-standin`). Folder structure + SQLAlchemy models were already satisfied by T-101; added `/health` (real DB ping, 503 on failure), CORS middleware (`CORS_ORIGINS` env var, defaults to frontend's Vite port), and structured `key=value` logging (`app/logging_config.py`) covering app + uvicorn logs. Verified live: 200/503 health responses, CORS preflight allow/deny, and startup/request log format.
 
 ### T-103: Document Upload Endpoint
 - **assigned_to:** Hiruthik
@@ -65,10 +69,11 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-102]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Built by Prashant on 2026-07-26 as a stand-in while Hiruthik is unavailable, same branch as T-101/T-102 (`prashant/t101-schema-standin`). Validates via extension + `%PDF-` magic bytes (not just Content-Type header), stores under `{contract_id}.pdf` (not the client filename, to avoid path traversal/overwrite), and resolves/creates a demo `projects` row (`app/constants.py`, mirrors `data/synthetic/common.py`'s `DEMO_PROJECT_ID`) since there's no auth/project UI or seed data (T-116) yet. Verified live via real `curl` multipart uploads against a running `uvicorn` process, cross-checked against the DB row and the file on disk directly, both the 201 and 400 paths. Added `python-multipart` to `requirements.txt` (required by FastAPI for file uploads, wasn't there before).
 
 ### T-104: Text Extraction Pipeline
 - **assigned_to:** Hiruthik
@@ -77,10 +82,11 @@
 - **Hours:** 5
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-103]
 - **schema_change:** false
 - **Labels:** `backend`, `ai`
+- **Note:** Built by Prashant on 2026-07-28 as a stand-in while Hiruthik is unavailable, following the literal dependency graph (T-104 depends only on T-103, unlike T-116 which was a parallel Day-1 track). `app/utils/pdf_extractor.py`: PyMuPDF native extraction tried first per page; a page falls back to per-page Tesseract OCR only if native text is under `MIN_NATIVE_CHARS_PER_PAGE` — decision is per-page, not per-document, since real contracts mix typed pages with scanned signature pages. Page boundaries preserved via `\f` (form-feed) markers joining per-page text, so T-105 can recover `clause.page` later via `text.split("\f")` without a separate per-page table. `app/workers/contract_pipeline.py`: `run_extraction()` runs as a FastAPI `BackgroundTasks` job (not synchronous in the request) — wired into `POST /contracts/upload` in `app/api/contracts.py`. Verified live against a running `uvicorn` process, not just unit-tested: native PDF → `status=extracting` + correct `\f`-joined text in <2s; scanned (image-only) PDF → OCR fired, correct text recovered; PDF with valid `%PDF-` header but corrupt body (passes T-103's shallow magic-byte check, fails T-104's real parse) → `status=error`, `raw_text_ref=None`, not a silent hang. `embedding_vector`/next-stage wiring intentionally out of scope (T-105/T-114's job).
 
 ### T-116: Hardcoded Seed Script (Day 1 Contingency)
 - **assigned_to:** Hiruthik
@@ -89,10 +95,11 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-101]
 - **schema_change:** false
 - **Labels:** `data`, `backend`
+- **Note:** Built by Prashant on 2026-07-28 as a stand-in while Hiruthik is unavailable (see CLAUDE.md). Also folds in T-121 (invoice seed data). 4 hand-authored contracts (BuildCorp/SteelPro/ConMat/QuickBuild) matching docs/11_datasets.md section 1 exactly — 22 clauses, 8 clause-sourced `risk_signals`, scores 72/28/12/35 all landing on target. `vendors`/`vendor_history`/`purchase_orders` (T-107) and `invoices` (T-119) loaded from `data/generated/*.json`. Verified for real: full run from a truncated DB, run twice back-to-back with identical row counts (idempotency), and a live join query proving `risk_signals → clauses → contracts` resolves end-to-end. `embedding_vector` intentionally left NULL (no Gemini API call in this bypass path). Found and worked around a schema gap: `purchase_orders`/`invoices` have no `po_number`/`invoice_number` column even though the generator JSON carries one — flagged for Hiruthik, not fixed (model changes are his only).
 
 ### T-106: Sample Contract Creation
 - **assigned_to:** Antareep
@@ -113,7 +120,7 @@
 - **Hours:** 4
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** false
 - **Labels:** `data`
@@ -125,7 +132,7 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-107]
 - **schema_change:** false
 - **Labels:** `data`
@@ -137,10 +144,11 @@
 - **Hours:** 2
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-116, T-118]
 - **schema_change:** false
 - **Labels:** `data`, `backend`
+- **Note:** Folded into T-116's build (2026-07-28, Prashant), same script. 5 of 15 seeded invoices pre-reconciled: 3 BuildCorp overage (INV-214/218/221, 22%/18%/31%) and 2 SteelPro late (INV-189/195, 38/45 days) — matching `mismatch_type`, `mismatch_delta`, `reconciled=true`, plus a `source_type='invoice'` risk_signal each. AC exceeded (5 signals vs. required 3).
 
 ### T-109: Frontend — React Project Scaffolding
 - **assigned_to:** Preeti
@@ -294,9 +302,10 @@
 - **Priority:** P0
 - **Tier:** 1
 - **Status:** todo
-- **depends_on:** [T-113, T-118, T-119]
+- **depends_on:** [T-116, T-118, T-119]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** `depends_on` changed 2026-07-28 from `[T-113, T-118, T-119]` to `[T-116, T-118, T-119]` — the line 788 changelog note ("Ghost PO engine (T-201) and Vendor engine (T-203) now depend on T-116 ... rather than T-113 ... decoupled for parallel development") was never actually reflected in T-120's or T-201's `depends_on` fields, so T-120 stayed transitively blocked on the full live pipeline (T-104→T-105→T-111→T-113) despite the stated intent. Now that T-116 seed data includes contracts/clauses (needed for check #3, the payment-terms-mismatch citation) as well as invoices, T-113 is no longer a hard blocker — this ticket is actionable now. `depends_on` for **T-201** should get the same fix (currently `[T-116, T-120]`, already correct once this change lands).
 
 ### T-201: Ghost PO Engine (with invoice mismatch boost)
 - **assigned_to:** Prashant
@@ -353,7 +362,7 @@
 - **Hours:** 3
 - **Priority:** P2
 - **Tier:** 2
-- **Status:** todo
+- **Status:** done
 - **depends_on:** []
 - **schema_change:** false
 - **Labels:** `data`
@@ -536,7 +545,7 @@
 - **Hours:** 5
 - **Priority:** P2
 - **Tier:** 2
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-207]
 - **schema_change:** false
 - **Labels:** `backend`, `data`

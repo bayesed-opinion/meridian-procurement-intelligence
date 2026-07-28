@@ -47,3 +47,7 @@ passlib[bcrypt]>=1.7.4
 pytest>=8.3.0
 pytest-asyncio>=0.25.0
 httpx>=0.28.0
+
+# Graph analysis (T-305 collusion engine — Louvain clustering over the
+# vendor relationship graph)
+networkx

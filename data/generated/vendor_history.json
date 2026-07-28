@@ -1,0 +1,52 @@
+[
+  {
+    "id": "5e57e512-570c-5207-9e57-2e6b383bb6df",
+    "vendor_id": "6201116b-b6c3-5c6c-a20b-e62ce4c37a6d",
+    "category": "construction",
+    "late_delivery_rate": 0.34,
+    "dispute_count": 4,
+    "avg_order_value": 42000,
+    "price_volatility_index": 0.12,
+    "narrative": "Unreliable but cheap. Highest risk."
+  },
+  {
+    "id": "21b4abd0-8620-5e12-9343-f8546c2ceae6",
+    "vendor_id": "c7c5c26f-e104-59e5-a17f-a0b26a72e3fe",
+    "category": "steel",
+    "late_delivery_rate": 0.08,
+    "dispute_count": 1,
+    "avg_order_value": 31000,
+    "price_volatility_index": 0.28,
+    "narrative": "Reliable delivery but volatile pricing."
+  },
+  {
+    "id": "a6852151-0ba6-5f3b-adf4-7f9d01ea2cae",
+    "vendor_id": "b3e50507-8e35-55c5-9e15-b05f363a8b4e",
+    "category": "materials",
+    "late_delivery_rate": 0.05,
+    "dispute_count": 0,
+    "avg_order_value": 15000,
+    "price_volatility_index": 0.06,
+    "narrative": "Reliable, small-scale. Low risk baseline."
+  },
+  {
+    "id": "428125ce-8022-5a99-8efd-3396beddb887",
+    "vendor_id": "08fb536d-3473-5583-b6bb-83e89dc6e688",
+    "category": "construction",
+    "late_delivery_rate": 0.15,
+    "dispute_count": 2,
+    "avg_order_value": 55000,
+    "price_volatility_index": 0.1,
+    "narrative": "Medium risk. Negotiation sim target."
+  },
+  {
+    "id": "c7cf1112-052f-50da-b4a0-c10f3105c146",
+    "vendor_id": "1def16e0-d934-54b5-8340-a74865ef6827",
+    "category": "construction",
+    "late_delivery_rate": 0.03,
+    "dispute_count": 0,
+    "avg_order_value": 38000,
+    "price_volatility_index": 0.04,
+    "narrative": "Best overall. Demo benchmark."
+  }
+]
