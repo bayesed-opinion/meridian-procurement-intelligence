@@ -48,4 +48,11 @@ async def call_with_retry(coro_fn: Callable[[], Awaitable[T]]) -> T:
             return await asyncio.wait_for(coro_fn(), timeout=LLM_TIMEOUT_SECONDS)
         except Exception as e:  # noqa: BLE001 - genuinely want to retry on any failure
             last_error = e
-    raise LLMCallFailed(f"LLM call failed after {LLM_MAX_ATTEMPTS} attempts: {last_error}")
+    # Include the exception's type name explicitly -- some failures
+    # (asyncio.TimeoutError in particular, which every 8s-timeout call here
+    # can hit) have an empty str(), so "{last_error}" alone would silently
+    # produce an unhelpful, blank reason in logs.
+    raise LLMCallFailed(
+        f"LLM call failed after {LLM_MAX_ATTEMPTS} attempts: "
+        f"{type(last_error).__name__}: {last_error}"
+    )
