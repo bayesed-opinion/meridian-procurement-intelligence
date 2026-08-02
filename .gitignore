@@ -18,9 +18,14 @@ gcp_service_account.json
 docs/T101_AND_T102_HANDOFF.md
 
 # Runtime-uploaded contract PDFs (app/api/contracts.py creates this dir itself
-# via mkdir(parents=True, exist_ok=True) -- nothing needs to be checked in here)
+# via mkdir(parents=True, exist_ok=True) -- nothing needs to be checked in here).
+# UPLOAD_DIR (app/config.py) is a relative path, so this lands at backend/uploads/
+# when the app runs from backend/ -- uploads/* alone (unanchored... actually
+# anchored to repo root by the embedded "/") misses that; list both explicitly.
 uploads/*
 !uploads/.gitkeep
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # Credentials (NEVER commit these)
 credentials/

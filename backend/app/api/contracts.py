@@ -4,16 +4,25 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.constants import DEMO_ORG_ID, DEMO_PROJECT_ID
 from app.database import get_db
+from app.models.clause import Clause
 from app.models.contract import Contract
 from app.models.contract import ContractStatus
 from app.models.project import Project
-from app.schemas.contracts import ContractUploadResponse
+from app.schemas.contracts import (
+    ClauseReport,
+    ContractReportResponse,
+    ContractStatusProgress,
+    ContractStatusResponse,
+    ContractUploadResponse,
+    TopDriver,
+)
 from app.workers.contract_pipeline import run_extraction
 
 router = APIRouter()
@@ -105,4 +114,94 @@ async def upload_contract(
         contract_id=contract.id,
         filename=contract.filename,
         status=contract.status,
+    )
+
+
+async def _get_contract_or_404(db: AsyncSession, contract_id: uuid.UUID) -> Contract:
+    contract = (
+        await db.execute(select(Contract).where(Contract.id == contract_id))
+    ).scalar_one_or_none()
+    if contract is None:
+        raise HTTPException(status_code=404, detail="Contract not found")
+    return contract
+
+
+@router.get("/{contract_id}/status", response_model=ContractStatusResponse)
+async def get_contract_status(
+    contract_id: uuid.UUID, db: AsyncSession = Depends(get_db)
+) -> ContractStatusResponse:
+    contract = await _get_contract_or_404(db, contract_id)
+
+    clauses = (
+        await db.execute(select(Clause).where(Clause.contract_id == contract_id))
+    ).scalars().all()
+
+    progress = None
+    if clauses:
+        # T-115: "scored" here means "successfully classified" (category set),
+        # not "attempted" -- a clause that failed classification looks
+        # identical to one not yet reached (both have category=None), since
+        # nothing on Clause marks "attempted". Fixing that needs a schema
+        # change (Hiruthik-only), so this undercounts failures rather than
+        # overclaiming progress -- flagged in docs/02_ticket_breakdown.md.
+        scored_clauses = sum(1 for c in clauses if c.category is not None)
+        total_clauses = len(clauses)
+        if contract.status == ContractStatus.scoring:
+            current_stage = f"Scoring risk for clause {scored_clauses}/{total_clauses}"
+        else:
+            current_stage = contract.status.value
+        progress = ContractStatusProgress(
+            total_clauses=total_clauses,
+            scored_clauses=scored_clauses,
+            current_stage=current_stage,
+        )
+
+    return ContractStatusResponse(
+        contract_id=contract.id,
+        status=contract.status,
+        stage=contract.status,
+        progress=progress,
+    )
+
+
+@router.get("/{contract_id}")
+async def get_contract_report(contract_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    contract = await _get_contract_or_404(db, contract_id)
+
+    # docs/06_api_specification.md only documents 200 (scored) and 202
+    # (still processing) -- status=error is a third, undocumented terminal
+    # case. Returning 202 there would claim a permanently-failed contract
+    # just needs more time, which it never will; 200 with status="error" in
+    # the body is honest about a known, final outcome instead.
+    if contract.status not in (ContractStatus.scored, ContractStatus.error):
+        return JSONResponse(status_code=202, content={
+            "contract_id": str(contract.id),
+            "status": contract.status.value,
+            "stage": contract.status.value,
+        })
+
+    clauses = (
+        await db.execute(select(Clause).where(Clause.contract_id == contract_id))
+    ).scalars().all()
+
+    return ContractReportResponse(
+        contract_id=contract.id,
+        filename=contract.filename,
+        status=contract.status,
+        overall_risk_score=contract.overall_risk_score,
+        top_drivers=[TopDriver(**d) for d in (contract.top_drivers or [])],
+        clauses=[
+            ClauseReport(
+                clause_id=c.id,
+                section_number=c.section_number,
+                page=c.page,
+                text=c.text_content,
+                category=c.category,
+                risk_tier=c.risk_tier.value,
+                explanation=c.explanation,
+                confidence=c.confidence.value if c.confidence else None,
+            )
+            for c in clauses
+        ],
+        scored_at=None,
     )

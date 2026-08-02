@@ -187,7 +187,18 @@ async def seed_database():
                     "filename": "BuildCorp_Structural_Contract_2026.pdf",
                     "file_path": "uploads/BuildCorp_Structural_Contract_2026.pdf",
                     "status": "scored", "overall_risk_score": 78.5,
-                    "top_drivers": '["Uncapped liability exposure", "Auto-renewal without consent", "60-day payment terms"]',
+                    # Shape must match TopDriver (app/schemas/contracts.py) / get_top_drivers()
+                    # (app/engines/risk_engine.py) exactly -- {clause_id, category, risk_tier,
+                    # summary} -- a plain string array here 500s GET /contracts/{id}. clause_ids
+                    # below are this same file's own high_risk_clauses rows 1/2/4
+                    # (40000000-0000-0000-0001-00000000000{1,2,4}), ranked by tier_points*weight
+                    # the same way get_top_drivers() would (liability 1.5, termination 1.3,
+                    # force_majeure 1.0 -- all "high" tier, so highest-weight-first).
+                    "top_drivers": '''[
+                        {"clause_id": "40000000-0000-0000-0001-000000000001", "category": "liability", "risk_tier": "high", "summary": "Uncapped liability clause -- no monetary ceiling on contractor's exposure. Industry standard is typically capped at 2x contract value."},
+                        {"clause_id": "40000000-0000-0000-0001-000000000002", "category": "termination", "risk_tier": "high", "summary": "One-sided auto-renewal with 180-day notice locks the client in. Contractor cannot exit. Highly unfavorable."},
+                        {"clause_id": "40000000-0000-0000-0001-000000000004", "category": "force_majeure", "risk_tier": "high", "summary": "No force majeure relief -- contractor bears all risk from uncontrollable events. Extremely unusual."}
+                    ]''',
                     "uploaded_at": NOW, "raw_text_ref": None
                 },
                 {
@@ -195,7 +206,14 @@ async def seed_database():
                     "filename": "SteelPro_Supply_Agreement_2026.pdf",
                     "file_path": "uploads/SteelPro_Supply_Agreement_2026.pdf",
                     "status": "scored", "overall_risk_score": 42.0,
-                    "top_drivers": '["Standard liability cap at 2x contract value", "30-day payment terms"]',
+                    # clause_ids are this file's own medium_risk_clauses rows 1/3/2
+                    # (40000000-0000-0000-0002-00000000000{1,3,2}), ranked liability(1.5) >
+                    # termination(1.3) > payment(1.2) by tier_points*weight (all "medium" tier).
+                    "top_drivers": '''[
+                        {"clause_id": "40000000-0000-0000-0002-000000000001", "category": "liability", "risk_tier": "medium", "summary": "Liability capped at 2x -- industry standard. Consequential exclusion is reasonable."},
+                        {"clause_id": "40000000-0000-0000-0002-000000000003", "category": "termination", "risk_tier": "medium", "summary": "Balanced termination -- mutual convenience exit with cure period."},
+                        {"clause_id": "40000000-0000-0000-0002-000000000002", "category": "payment", "risk_tier": "medium", "summary": "30-day terms with interest -- balanced and fair."}
+                    ]''',
                     "uploaded_at": NOW, "raw_text_ref": None
                 },
                 {
@@ -203,7 +221,10 @@ async def seed_database():
                     "filename": "TechVentures_Electrical_Contract_2026.pdf",
                     "file_path": "uploads/TechVentures_Electrical_Contract_2026.pdf",
                     "status": "scored", "overall_risk_score": 15.0,
-                    "top_drivers": '["All clauses within acceptable parameters"]',
+                    # All clauses are "low" tier (0 tier_points) -- genuinely no risk driver
+                    # exists to report, so [] is the honest value, not 3 arbitrary zero-weight
+                    # picks.
+                    "top_drivers": '[]',
                     "uploaded_at": NOW, "raw_text_ref": None
                 },
             ]
