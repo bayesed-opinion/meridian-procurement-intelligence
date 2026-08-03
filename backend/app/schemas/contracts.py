@@ -1,8 +1,11 @@
-"""Pydantic schemas for the T-103 document upload API (POST /contracts/upload)."""
+"""Pydantic schemas for the contracts API: T-103's upload response, plus
+T-115's status-poll and full-report responses."""
 
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel
 
@@ -13,3 +16,47 @@ class ContractUploadResponse(BaseModel):
     contract_id: uuid.UUID
     filename: str
     status: ContractStatus
+
+
+class ContractStatusProgress(BaseModel):
+    total_clauses: int
+    scored_clauses: int
+    current_stage: str
+
+
+class ContractStatusResponse(BaseModel):
+    contract_id: uuid.UUID
+    status: ContractStatus
+    stage: ContractStatus
+    progress: Optional[ContractStatusProgress] = None
+
+
+class TopDriver(BaseModel):
+    clause_id: uuid.UUID
+    category: Optional[str]
+    risk_tier: str
+    summary: Optional[str]
+
+
+class ClauseReport(BaseModel):
+    clause_id: uuid.UUID
+    section_number: Optional[str]
+    page: int
+    text: str
+    category: Optional[str]
+    risk_tier: str
+    explanation: Optional[str]
+    confidence: Optional[str]
+
+
+class ContractReportResponse(BaseModel):
+    contract_id: uuid.UUID
+    filename: str
+    status: ContractStatus
+    overall_risk_score: Optional[float] = None
+    top_drivers: list[TopDriver] = []
+    clauses: list[ClauseReport] = []
+    # No scored_at column exists on Contract yet (only uploaded_at) -- always
+    # None until that's added. Schema changes are Hiruthik-only (CLAUDE.md),
+    # flagged rather than worked around here.
+    scored_at: Optional[datetime] = None

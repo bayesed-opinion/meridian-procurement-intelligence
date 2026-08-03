@@ -161,6 +161,7 @@
 - **depends_on:** []
 - **schema_change:** false
 - **Labels:** `frontend`
+- **Note (2026-08-01 status audit):** Left as `todo` deliberately, not confirmed `done` — but flagging that a substantial, real `frontend/src/` tree already exists (routing shell, API client, Tailwind config, 8 full page components including Dashboard/ContractUpload/ContractReport/GhostPOWatchlist/VendorComparison/NegotiationSim/CollusionGraph/AuditTrail — i.e. plausibly also covering T-108, T-117, T-205, T-206, T-303, T-304, T-306, T-307's UI scope). It landed in commit `1cd0365` ("first commit", 2026-07-26, author `23f2003521`) as one bulk commit with no per-ticket messages, so there's no way to attribute it to a specific ticket or confirm it against any AC from this audit alone. Whoever owns these tickets should check `frontend/src/pages/` before starting from scratch — it may already be most of the way there (frontend/src/api/mocks.ts suggests it may currently be wired to mock data rather than the real backend, which itself is only partially built — see T-111/T-201/T-208 etc. still `todo`).
 
 ### T-108: Frontend — Upload Screen
 - **assigned_to:** Preeti
@@ -173,6 +174,7 @@
 - **depends_on:** [T-109]
 - **schema_change:** false
 - **Labels:** `frontend`
+- **Note (2026-08-01 status audit):** Left as `todo` — see T-109's note above; `frontend/src/pages/ContractUpload.tsx` (206 lines) already exists and plausibly covers this, unverified against AC.
 
 **Foundation Phase Subtotal: ~44h**
 
@@ -187,10 +189,11 @@
 - **Hours:** 6
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-106]
 - **schema_change:** false
 - **Labels:** `ai`
+- **Note:** Found already implemented (`backend/app/prompts/clause_risk.py`, 461 lines, commit `397a92c` "T-110: Risk Classification Prompt", 2026-07-23) during a 2026-08-01 status audit — status field had never been updated after merge. Not independently re-verified against the AC (consistency across 3 runs, all 6 categories) by this audit; flagging for whoever owns T-111 to confirm before relying on it.
 
 ### T-105: Clause Segmentation
 - **assigned_to:** Hiruthik
@@ -199,10 +202,11 @@
 - **Hours:** 5
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-104]
 - **schema_change:** false
 - **Labels:** `backend`, `ai`
+- **Note:** Found already implemented (`backend/app/utils/clause_segmenter.py`, 209 lines, commit `a9a8c8e` "feat(T-105): clause segmentation (Hiruthik ticket takeover)", 2026-07-28) during a 2026-08-01 status audit — status field had never been updated after merge. Not independently re-verified against the AC (correct boundaries, matching manual clause count) by this audit.
 
 ### T-111: Per-Clause LLM Risk Scoring Engine
 - **assigned_to:** Hiruthik
@@ -211,10 +215,15 @@
 - **Hours:** 6
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-105, T-110]
 - **schema_change:** false
 - **Labels:** `backend`, `ai`
+- **Note:** Built by Prashant on 2026-08-01 as a strict-next-in-dependency-graph pickup (both T-105 and T-110 were found done-but-unmarked in the same day's status audit) — not a stand-in in the T-116 sense, just picking up the next unblocked node regardless of the `assigned_to` field, per Vishal's explicit instruction. Split `app/engines/risk_engine.py` (pure: build T-110's prompt, call Gemini with `response_schema`-constrained structured output, run `validate_response()`, return a `ClauseRiskResult` or raise) from `app/workers/contract_pipeline.py`'s new `run_risk_scoring()` (orchestration: DB session, `contract.status = scoring`, per-clause try/except writing real fields on success or `RiskTier.unscored` on `LLMCallFailed`/`InvalidClauseRiskOutput`, sequential not concurrent for reliability, one clause's failure never aborts the rest of the contract). Chained from `run_segmentation()`, same auto-chain convention as T-104/T-105; status intentionally left at `scoring`, not advanced to `scored`, since T-112's rollup (which owns that transition) isn't built yet.
+
+  Verified for real, not assumed: (1) `score_clause()` called directly against live Gemini on hand-picked clauses — correct buyer-perspective framing (a token liability cap flagged high risk *for the buyer*, not the vendor), classification identical across 3 repeated runs on the same clause (T-110's own AC), a low-risk clause correctly not over-flagged; (2) a forced failure (nonexistent model name) confirmed `score_clause()` raises `LLMCallFailed` after exhausting the retry budget rather than crashing or guessing; (3) full pipeline run against a real, previously-untouched T-106 sample contract (`ConcreteWorks_Framework_Agreement_2026.pdf`) via the actual `run_extraction → run_segmentation → run_risk_scoring` chain (not the HTTP layer — see below), then cross-checked directly against Postgres, independent of the script's own printed summary: 19 clauses, 17 scored with every field populated (`explanation` + `llm_model_version` non-null on all 17), 2 genuinely hit the real 8s timeout (`asyncio.TimeoutError`, not simulated) and were correctly marked `unscored` with `category`/`confidence` left `NULL` rather than guessed — 0 clauses left in a NULL/unscored-but-not-marked limbo state. `contract.overall_risk_score` correctly untouched (T-112's job).
+
+  **Environment notes for whoever picks up T-112 next:** local Postgres.app (`var-14`) had to be started manually and its `alembic_version` was stamped to `a030083805ca` (`alembic stamp head --purge`) — the stamped revision in the DB didn't match the single migration file in the repo, almost certainly from a squashed/rebased migration during the multi-branch merge; the actual table schema already matched the current models exactly, so this was a bookkeeping fix, not a real schema change. Did **not** start the full FastAPI server for verification — `uvicorn` currently fails at startup because T-210's `preload_model()` imports `torch`, which isn't installed in `.venv` (`requirements.txt`/`.venv` drift for faster-whisper's dependency, unrelated to T-111) — worked around it by calling `contract_pipeline.run_extraction()` directly instead of through `POST /contracts/upload`, since T-103 (the HTTP layer) was already verified independently. Whoever owns voice work next should fix the `.venv`/`requirements.txt` gap before assuming the server boots cleanly. Also fixed a small shared-infra bug while here: `llm_client.call_with_retry`'s error message went blank on `asyncio.TimeoutError` (empty `str()`) — now prefixes the exception type name, which also silently improves T-203's `vendor_engine.py` logging since it shares the same helper.
 
 ### T-112: Deterministic Rollup Scoring
 - **assigned_to:** Hiruthik
@@ -223,10 +232,17 @@
 - **Hours:** 2
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-111]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Built by Prashant on 2026-08-02, second ticket in the explicit T-112→T-115 sequence Vishal asked to work through regardless of `assigned_to`, same pattern as the T-111 pickup. Added to the existing `app/engines/risk_engine.py` rather than a new `rollup.py` (Vishal's explicit call, resolving a real docs conflict — `docs/12_repo_structure.md` says `risk_engine.py` covers "classification + rollup," `docs/08_agent_instructions.md`'s pseudocode names a separate file): `WEIGHTS`/`TIER_POINTS` constants, `compute_overall_score(clauses)`, `get_top_drivers(clauses, n=3)` — all pure functions, no DB/FastAPI import, same split as T-111's `score_clause`. Orchestration: new `run_rollup_scoring()` in `contract_pipeline.py`, chained after `run_risk_scoring`, writes `contract.overall_risk_score` + `contract.top_drivers`, and is the *first* stage in the chain to advance `contract.status` past its own name (sets the terminal `scored`, since nothing comes after rollup until T-115's real async orchestration exists).
+
+  **Formula, and the calibration bug it fixes:** `score = (Σ tier_points_i × weight_i) / (Σ 3 × weight_i) × 100`, summed only over clauses with a real tier — `unscored` clauses are excluded from **both** numerator and denominator, not just the numerator. This matters concretely: leaving an unscored clause's weight in the denominator makes an LLM *timeout* silently behave like a confirmed "this clause is low-risk" verdict, diluting the score downward for a reason unrelated to actual risk — directly against CLAUDE.md's "never silently default to Low risk" rule. Hand-verified with numbers: 2 clauses, one high-liability (weight 1.5) and one unscored-payment (weight 1.2) — excluding unscored from the denominator scores 100 (correct, reflects only the one real verdict); including it scores 55.6 (wrong, a timeout dragged a would-be-100 down to amber). `WEIGHTS = {liability:1.5, termination:1.3, payment:1.2, delivery:1.1, force_majeure:1.0, ip_confidentiality:0.9}` — a deliberate product/legal judgment call, not derived from data, matching T-110's exact six canonical categories (`clause_risk.py`'s `CATEGORIES`) 1:1.
+
+  **Verified for real, not assumed:** (1) all 5 of `docs/13_testing_strategy.md`'s `TestRollupScoring` cases written and passing (`backend/tests/test_risk_engine.py`) — all-high lands 70–100, all-low lands ≤20, deterministic across 10 repeated calls, top-driver correctly identifies the highest-weighted clause, unscored-exclusion produces an identical score to the unscored clause simply not existing; (2) ran `run_rollup_scoring()` live against the real `ConcreteWorks_Framework_Agreement_2026.pdf` contract sitting in local Postgres at `status=scoring` from T-111's own verification (19 clauses, 2 genuinely unscored from a real timeout) — hand-computed the expected score first (≈7.3, one high payment clause + one medium force_majeure clause, everything else low), then ran the real code and got an exact match: `overall_risk_score=7.3`, `top_drivers` correctly led with the high payment clause, `status` correctly advanced to `scored`.
+
+  **Real bug found during verification, not in this code:** ran `compute_overall_score` against BuildCorp's actual seed-database clauses (`scripts/seed_database.py`) to sanity-check the earlier calibration claim on real data, and it raised `KeyError: 'payment_terms'`. BuildCorp/etc.'s seed clauses use `payment_terms`/`delivery_obligations` as category strings, but T-110's canonical six categories (which `WEIGHTS` matches exactly) are `payment`/`delivery` — no underscore variants exist anywhere in the real pipeline, and Gemini is structurally incapable of emitting them (`RESPONSE_SCHEMA` enum-constrains `category`). So this can never happen on real LLM-scored contracts, only on the stale hardcoded seed data (whose `overall_risk_score` values are hardcoded anyway, never routed through T-112). This is the same `scripts/seed_database.py` content-drift issue flagged during T-112 planning, now confirmed concretely: `clause_risk.py`'s own docstring claims *"these match scripts/seed_database.py"* — that claim is currently false. Flagged for the team per Vishal's explicit call, not fixed here (seed content is a team/content decision, not a T-112 code bug).
 
 ### T-113: risk_signals Population
 - **assigned_to:** Hiruthik
@@ -235,10 +251,17 @@
 - **Hours:** 3
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-111]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Built by Prashant on 2026-08-02, third ticket in the explicit T-112→T-115 sequence Vishal is working through for project understanding, regardless of `assigned_to`. Design decision made interactively: signals are written **inline**, inside `run_risk_scoring`'s existing per-clause loop (right after `clause.category`/`risk_tier`/etc. are set on success) — not as a separate chained stage like T-112's rollup. Reasoning worked through with Vishal: a signal is a complete, correct fact the moment one clause finishes scoring, so there's no reason to wait for the rest of the contract or do a second DB pass over the same clauses (unlike rollup, which is a genuine aggregate over the *whole* contract's clause set and is incomplete/misleading if computed before every clause's fate is known — confirmed via a live example, not just assertion).
+
+  Split matches T-111/T-112's pure-logic/orchestration convention: `build_risk_signal_fields(category, risk_tier, explanation)` added to `risk_engine.py` (pure, no DB) returns `None` for `low`/`unscored` (a signal is "something to react to," not a full audit trail — that already lives on `clauses.risk_tier`; `unscored` especially must never produce a signal, since that would silently assert risk evidence that doesn't exist), else `{signal_type: f"{category}_risk", severity, description}`. `contract_pipeline.py`'s `run_risk_scoring` does the actual `RiskSignal(...)` + `db.add()`, using `contract.vendor_id` (already in scope, no extra query). Matched the exact shape `scripts/seed_database.py` already uses for its own clause-sourced signals (`backend/scripts/seed_database.py:411-439`) rather than inventing a new convention, so pipeline-written and seed-written signals are structurally identical.
+
+  **Verified for real:** (1) 4 new pure-function tests in `backend/tests/test_risk_engine.py` (high/medium produce correct fields, low/unscored produce `None`) — 9/9 total tests in the file pass; (2) live re-ran `run_risk_scoring` against the real `ConcreteWorks_Framework_Agreement_2026.pdf` contract in local Postgres — first attempt failed with `DefaultCredentialsError` (this session's shell had no GCP credentials at all; correctly proved the `unscored`→no-signal path for real, since every clause failed and zero signals were written), second attempt succeeded after pointing `GOOGLE_APPLICATION_CREDENTIALS` at the repo's `gcp_service_account.json` (confirmed gitignored before using it) — 18/19 clauses scored, 1 genuine timeout; exactly 2 clauses landed `medium`/`high`, exactly 2 `risk_signals` rows were written, and two explicit cross-check queries both returned zero rows (no medium/high clause missing a signal, no low/unscored clause with a spurious one). `vendor_id` came back `NULL` on both signal rows — traced to the root cause (this ad-hoc test contract itself has `vendor_id=NULL`, an artifact of how the T-111 verification script created it, not a T-113 bug) rather than assumed correct or silently ignored.
+
+  **Result:** T-113 `done`. Next in the explicit sequence: T-114 (Clause Embedding Generation + pgvector Storage, `depends_on` not yet checked).
 
 ### T-114: Clause Embedding Generation + pgvector Storage
 - **assigned_to:** Hiruthik
@@ -247,10 +270,17 @@
 - **Hours:** 4
 - **Priority:** P0
 - **Tier:** 1
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-111]
 - **schema_change:** false
 - **Labels:** `backend`, `ai`
+- **Note:** Built by Prashant on 2026-08-02, fourth ticket in the explicit T-112→T-115 sequence. **Real `depends_on` finding, flagged not fixed:** worked out interactively with Vishal that this ticket does *not* actually depend on T-111 at all — embedding only ever touches `clause.text_content`, which exists the moment T-105 (segmentation) finishes; T-111 succeeding, failing, or not existing changes nothing about it. The two run in the same loop purely for efficiency (no second DB pass over the same clauses), not because of a real data dependency — `depends_on: [T-105]` would be the accurate graph edge. Same class of drift as the T-120 `depends_on` fix earlier, left for a team pass rather than unilaterally rewritten here since it's a structural claim about the whole pipeline.
+
+  Built `embed_text(text, task_type)` and `search_similar_clauses(db, query, contract_id, limit=5)` in `app/utils/embedding_client.py` (was a 0-line stub) — `embed_text` reuses T-111's `call_with_retry` (same 8s/1-retry reliability contract, never fabricates a vector on failure), `search_similar_clauses` embeds the query with `task_type="RETRIEVAL_QUERY"` (distinct from storage's `"RETRIEVAL_DOCUMENT"` — text-embedding-004 optimizes differently per side of a search) and orders by pgvector cosine distance, explicitly filtering out clauses with `embedding_vector IS NULL` (a clause whose embedding failed at ingestion must be invisible to search, not sorted arbitrarily against a null vector). Wired into `contract_pipeline.py`'s existing per-clause loop, **outside** the try/except around classification — deliberate design point confirmed with Vishal: unlike T-113's signals (gated on risk_tier), embedding must run unconditionally, since a clause's searchability has nothing to do with whether its risk classification succeeded.
+
+  **Verified for real:** all 19 clauses in the live `ConcreteWorks_Framework_Agreement_2026.pdf` contract got embeddings, *including* the one that came back `unscored` from classification — direct proof the two are independent. Similarity search verification went through two rounds, not stopping at the first result: (1) the ticket's literal AC example ("delivery within 30 days") returned a payment clause first, which looked wrong — rather than assuming a bug, checked what this contract's actual `delivery`-category clauses say (none resemble "30-day delivery" at all, a dataset-content fact, not a code fact); (2) ran a self-similarity sanity check (a clause's own verbatim text correctly retrieved itself as `#1`, proving the pgvector distance direction and embedding representation are fundamentally correct), then three fair paraphrase-level queries against real clause content that *should* semantically match ("liquidated damages for late completion" / "penalty for missing milestone dates" → correctly top-ranked the "Programme" delivery clause both times; "insurance coverage requirements" → correctly top-ranked the "Insurance" liability clause) — genuine semantic retrieval confirmed, not just literal keyword or exact-text overlap.
+
+  **Result:** T-114 `done`. Next in the explicit sequence: T-115 (Contract Analysis Async Pipeline) — the ticket that finally replaces the auto-chain convention (`run_extraction` calling `run_segmentation` calling ... calling `run_rollup_scoring`) with a real orchestration trigger.
 
 ### T-115: Contract Analysis Async Pipeline
 - **assigned_to:** Hiruthik
@@ -259,10 +289,23 @@
 - **Hours:** 4
 - **Priority:** P0
 - **Tier:** 1
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-112, T-113, T-114]
 - **schema_change:** false
 - **Labels:** `backend`
+- **Note:** Built by Prashant on 2026-08-02, fifth and last ticket in the explicit T-112→T-115 sequence. **Real conflict found and resolved with Vishal before writing anything:** this ticket's own description names `POST /contracts/analyze`, but the canonical `docs/06_api_specification.md` has no such endpoint — only `POST /contracts/upload`, whose response already says *"Analysis pipeline started."* Confirmed `POST /contracts/upload` (T-103/T-104) already triggers the full `run_extraction → run_segmentation → run_risk_scoring → run_rollup_scoring` auto-chain end to end. Decision: skip building a redundant `/analyze` endpoint, follow the canonical spec doc over the possibly-stale ticket wording — the actual gap was visibility (`GET /contracts/{id}`, `GET /contracts/{id}/status`), not triggering.
+
+  **A design point worth keeping on record:** the reason live progress-polling is even possible is that `run_risk_scoring` already commits after every single clause (a T-111-era decision made for resilience, not for this) — that per-clause commit is the only reason partial pipeline state is visible to a concurrent `GET .../status` call at all. T-115 didn't need to change that; it only needed to read state that already existed.
+
+  **A real, unfixable-without-schema-change gap, flagged not worked around:** `Clause` has no "attempted" marker separate from outcome — a clause not yet reached and a clause that was reached but failed classification look identical (`category=None`). `scored_clauses` in the status response therefore counts only `category IS NOT NULL` (successes), which undercounts in-flight failures rather than ever overclaiming progress — a deliberate, documented approximation, not an oversight.
+
+  Built `GET /contracts/{contract_id}/status` and `GET /contracts/{contract_id}` in `app/api/contracts.py` (previously only had `/upload`), plus `ContractStatusResponse`/`ContractReportResponse`/`ClauseReport`/`TopDriver` schemas in `app/schemas/contracts.py`. `GET /contracts/{id}` handles a third, undocumented case beyond the spec's `200`/`202`: `status=error` returns `200` with `status:"error"` in the body rather than `202` (which would falsely claim a permanently-failed contract just needs more time). `scored_at` is always `None` — no such column exists on `Contract` (only `uploaded_at`); flagged for Hiruthik, not a schema change I can make.
+
+  **Verified for real, through the actual HTTP layer for the first time in this whole sequence** (T-111–T-114 all had to bypass `uvicorn`/`TestClient`'s lifespan due to T-210's missing `torch` dependency; discovered `TestClient`/`httpx.ASGITransport` don't trigger `lifespan` unless used as a context manager, so real endpoint tests are possible without touching that unrelated gap): (1) `202` verified against real fixture contracts already sitting mid-pipeline from earlier T-104 verification; (2) the undocumented `error` case verified against a real fixture; (3) `404` verified; (4) a genuine fresh `POST /contracts/upload` → poll → `GET` full-cycle round trip against a real, previously-unseen sample PDF — 22 real clauses, 22 real classification calls, 22 real embedding calls, 0 failures, correct final report with 3 legitimate top drivers (uncapped liability, asymmetric termination, unsecured 40% advance).
+
+  **A second real, demo-breaking bug found during this verification, fixed (not just flagged) with Vishal's explicit go-ahead:** `GET /contracts/{id}` 500'd on all 4 of the seeded demo contracts (BuildCorp/SteelPro/ConMat/QuickBuild) — their hand-authored `top_drivers` (from the original T-116 build) used a completely different, non-canonical shape (`{section, category, risk_tier}`, no `clause_id`/`summary`) than what `TopDriver` and `get_top_drivers()` actually require. This is distinct from the earlier `payment_terms`/`delivery_obligations` category-string finding (T-112) — that one only broke internal rollup computation nothing currently calls against seed data; this one broke a real, judge-facing API response outright. Also found `scripts/seed_database.py`'s contract inserts use `ON CONFLICT (id) DO NOTHING`, not `DO UPDATE` — so fixing the script alone would not have fixed the already-seeded rows. Fixed both: corrected the shape in `scripts/seed_database.py` (which itself already has correct category names — the payment_terms/delivery_obligations issue lives only in the older dataset still sitting in local Postgres, a separate, already-flagged, deliberately-deferred drift question) using that file's own existing clause IDs, and issued a targeted `UPDATE` against the 4 live Postgres rows using their real existing clause data, ranked the same way `get_top_drivers()` would rank them. Verified live: all 4 contracts now return `200` with correctly-shaped `top_drivers` (3/1/0/2 drivers respectively — ConMat legitimately has none, all its clauses are low-risk).
+
+  **Result:** T-115 `done`. This closes the explicit T-112→T-115 sequence Vishal asked to work through. Next actionable-by-graph tickets are outside this sequence — T-120 (Invoice Reconciliation, Prashant's own) remains the standing higher-leverage pick, still unresolved with Vishal as of this note.
 
 ### T-214: Audit Log Write Path
 - **assigned_to:** Hiruthik
@@ -338,10 +381,11 @@
 - **Hours:** 6
 - **Priority:** P0
 - **Tier:** 0
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-116, T-110]
 - **schema_change:** false
 - **Labels:** `backend`, `ai`
+- **Note:** Found already implemented (`backend/app/engines/vendor_engine.py`, 225 lines + `backend/app/prompts/vendor_scoring.py`, 227 lines, commit `6bc2ba5` "T-203: vendor scoring engine with per-criterion LLM grading", 2026-07-25) during a 2026-08-01 status audit — status field had never been updated after merge. Not independently re-verified against the AC by this audit; T-204/T-208 (which depend on this) should confirm `POST /vendors/compare` actually behaves per spec before building on it.
 
 ### T-204: Cross-Engine Join Verification
 - **assigned_to:** Prashant
@@ -419,10 +463,11 @@
 - **Hours:** 5
 - **Priority:** P1
 - **Tier:** 2
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-122]
 - **schema_change:** false
 - **Labels:** `voice`, `backend`
+- **Note:** Found already implemented (`backend/app/voice/stt.py`, 237 lines, commit `489e3ed` "T-210: STT via faster-whisper, not Google Cloud STT", 2026-07-25) during a 2026-08-01 status audit — status field had never been updated after merge. Correctly built against faster-Whisper per CLAUDE.md's stack decision, **not** this ticket's stale description text (still says Google Cloud STT — the description predates the stack correction, only the note trail did). AC (>90% accuracy, streaming partials, silence timeout) not independently re-verified by this audit. Also note: today (2026-08-01) is past the binding voice cut-line (EOD 2026-07-25) — confirm with the team whether voice is still in scope before building T-212/T-213/T-301 on top of this.
 
 ### T-211: Voice Pipeline — TTS Integration
 - **assigned_to:** Antareep
@@ -431,10 +476,11 @@
 - **Hours:** 4
 - **Priority:** P1
 - **Tier:** 2
-- **Status:** todo
+- **Status:** done
 - **depends_on:** [T-122]
 - **schema_change:** false
 - **Labels:** `voice`, `backend`
+- **Note:** Found already implemented (`backend/app/voice/tts.py`, 88 lines, commit `cc4d02b` "T-211: TTS via Google Cloud", 2026-07-25) during a 2026-08-01 status audit — status field had never been updated after merge. **⚠️ Conflict, not just stale docs:** CLAUDE.md explicitly corrected the TTS stack decision away from Google Cloud TTS to Piper/Kokoro (with AI4Bharat Indic TTS for Indian languages) — this commit's own message says "via Google Cloud," meaning it may have been built against the pre-correction plan. Needs a real check before demo day: either the implementation actually uses Piper/Kokoro and the commit message is just misleading, or it genuinely uses Google Cloud TTS and needs to be redone or the stack decision needs to be revisited with the team. AC (audio in <2s, pre-cache serving, browser playback) not independently re-verified by this audit either way.
 
 ### T-212: Voice Pipeline — Intent Router
 - **assigned_to:** Antareep
