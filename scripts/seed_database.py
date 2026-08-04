@@ -425,9 +425,15 @@ async def seed_database():
                     VALUES (:id, :po_id, :vendor_id, :amount, :po_value, :payment_terms,
                         :line_item_summary, :submitted_at, :due_date, :matched, :mismatch_type,
                         :mismatch_delta, :reconciled, :reconciled_at)
-                    ON CONFLICT (id) DO NOTHING
+                    ON CONFLICT (id) DO UPDATE SET
+                        reconciled = EXCLUDED.reconciled,
+                        reconciled_at = EXCLUDED.reconciled_at,
+                        matched = EXCLUDED.matched,
+                        mismatch_type = EXCLUDED.mismatch_type,
+                        mismatch_delta = EXCLUDED.mismatch_delta
                 """), inv)
             print(f"✅ Invoices seeded ({len(invoices)})")
+
 
             # ─── Risk Signals (from HIGH risk clauses) ───
             risk_signal_counter = 0
