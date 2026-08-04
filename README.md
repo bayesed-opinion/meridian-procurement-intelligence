@@ -2,6 +2,25 @@
 
 Welcome to the Meridian project repository. Meridian is an AI-powered procurement analyst platform utilizing the "One Brain" architecture (Postgres monolith, pgvector, and unified risk signals).
 
+---
+
+## 🚦 PROJECT STATUS — READ BEFORE CODING
+
+> ⚠️ **Last Audit: Aug 4, 2026 · Completion: 77% (41/53 tickets) · 32 tests passing**
+>
+> **There are critical gaps that must be fixed.** See **[`STATUS.md`](STATUS.md)** for the full breakdown.
+
+| Owner | Critical Gaps | What's Missing |
+| :--- | :---: | :--- |
+| **🔴 Antareep** | 4 items | Voice Intent Router (0 bytes), Negotiation Engine (0 bytes), Dashboard Briefing (501), Sample Contracts |
+| **🔴 Preeti** | 3 items | Frontend stuck on mock data (`USE_MOCK=true`), Collusion graph `nodes: []`, NegotiationSim hardcoded to mocks |
+| **🟡 Prashant** | 2 items | `test_join_chain.py` empty (0 bytes), Demo rehearsals not executed |
+| **🟡 Hiruthik** | 1 item | Cloud deployment validation pending |
+
+**👉 Check [`STATUS.md`](STATUS.md) for your exact action items, file paths, and priorities.**
+
+---
+
 ## 🚀 Team Setup & Workflow
 
 This project is built by a 4-member team. To prevent merge conflicts and maintain a clean history, we use a **Fork and Pull Request** workflow.
