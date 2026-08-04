@@ -31,5 +31,22 @@ class VendorCompareResult(BaseModel):
     cited_clause_id: Optional[uuid.UUID] = None
 
 
+class CounterfactualOut(BaseModel):
+    winning_vendor_id: uuid.UUID
+    runner_up_id: uuid.UUID
+    losing_vendor_id: Optional[uuid.UUID] = None
+    flipping_criterion: str
+    required_delta: float
+    explanation: str
+
+
 class VendorCompareResponse(BaseModel):
     ranked_vendors: list[VendorCompareResult]
+    counterfactual: Optional[CounterfactualOut] = None
+
+
+class RecomputeCounterfactualRequest(BaseModel):
+    tender_id: uuid.UUID
+    adjusted_scores: dict[str, dict[str, float]] = {}
+    criteria_weights: Optional[dict[str, float]] = None
+
