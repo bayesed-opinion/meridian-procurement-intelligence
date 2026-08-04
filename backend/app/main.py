@@ -6,6 +6,7 @@ from app.api import (
     health_router,
     contracts_router,
     ghostpo_router,
+    invoices_router,
     vendors_router,
     voice_router,
     negotiation_router,
@@ -61,9 +62,12 @@ async def startup_event():
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"])
 app.include_router(ghostpo_router, prefix="/api/v1/ghostpo", tags=["GhostPO"])
+app.include_router(invoices_router, prefix="/api/v1/invoices", tags=["Invoices"])
 app.include_router(vendors_router, prefix="/api/v1/vendors", tags=["Vendors"])
 app.include_router(voice_router, prefix="/api/v1/voice", tags=["Voice"])
 app.include_router(negotiation_router, prefix="/api/v1/negotiation-sim", tags=["Negotiation"])
 app.include_router(collusion_router, prefix="/api/v1/collusion", tags=["Collusion"])
 app.include_router(audit_router, prefix="/api/v1/audit", tags=["Audit"])
 app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["Dashboard"])
+
+

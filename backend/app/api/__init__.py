@@ -1,6 +1,7 @@
 from .health import router as health_router
 from .contracts import router as contracts_router
 from .ghostpo import router as ghostpo_router
+from .invoices import router as invoices_router
 from .vendors import router as vendors_router
 from .voice import router as voice_router
 from .negotiation import router as negotiation_router
@@ -12,6 +13,7 @@ __all__ = [
     "health_router",
     "contracts_router",
     "ghostpo_router",
+    "invoices_router",
     "vendors_router",
     "voice_router",
     "negotiation_router",
@@ -19,3 +21,4 @@ __all__ = [
     "audit_router",
     "dashboard_router",
 ]
+
