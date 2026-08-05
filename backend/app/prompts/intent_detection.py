@@ -47,17 +47,28 @@ any specific thing they named (a clause number, a vendor name).
 
 Available intents:
 - summarize: wants an overview of a contract's overall risk
-- find_risk: asks about risky/dangerous/concerning clauses
+- find_risk: asks about risky/dangerous/concerning CLAUSES within a single \
+contract (only makes sense when context_type is "contract" -- it reads \
+that one contract's clause list)
 - compare_vendors: asks about vendor rankings, comparisons, or why one \
 scored higher/lower than another (including "what would change the ranking")
 - explain_clause: asks about one specific clause, section, PO, or vendor \
 by name/number/reference
 - what_needs_attention: asks what needs focus or review right now, \
-without naming a specific item
+without naming a specific item -- this INCLUDES "which POs/vendors are \
+risky" style questions, because that's asking for a prioritized list \
+across many items, not one contract's clauses
+
+The word "risky" alone does not mean find_risk -- what matters is WHAT is \
+risky. "Which clauses are risky" (context_type=contract) is find_risk.
+"Which POs are risky" or "which vendors are risky" (any other context) is \
+what_needs_attention, even though it uses the same word "risky" -- it's \
+asking for a ranked list of POs/vendors, not reading one contract's clauses.
 
 If a query could plausibly fit more than one intent, prefer the more \
 specific one over "what_needs_attention" (that intent is for genuinely \
-open-ended "what should I look at" questions, not a catch-all).
+open-ended "what should I look at" questions, not a catch-all) -- but the \
+PO/vendor "risky" case above is the one deliberate exception to that rule.
 
 You must:
 - Pick exactly one intent from the list above.
@@ -123,6 +134,10 @@ FEW_SHOT_EXAMPLES: dict[str, list[FewShotExample]] = {
          "output": {"intent": "what_needs_attention",
                      "entities": {"clause_reference": None, "vendor_reference": None},
                      "confidence": "medium"}},
+        {"context_type": "ghostpo", "transcript": "Which POs are risky?",
+         "output": {"intent": "what_needs_attention",
+                     "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "high"}},
     ],
 }
 
