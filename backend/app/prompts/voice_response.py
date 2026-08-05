@@ -149,6 +149,14 @@ RESPONSE_SCHEMA: dict = {
 
 _CITE_MARKER_RE = re.compile(r"\[cite:([^\]]+)\]")
 
+# '.'/'!'/'?' as sentence enders, EXCEPT a '.' immediately between two
+# digits (a decimal number like "82.5%") -- a bare r"[.!?]+" split
+# miscounts "risk score of 82.5%." as two sentences instead of one. Found
+# and fixed via scripts/test_briefing.py hitting the identical bug in
+# prompts/briefing.py's validator; this one shares the flaw even though no
+# T-212 test case happened to include a decimal number.
+_SENTENCE_SPLIT_RE = re.compile(r"(?<!\d)\.(?!\d)|[!?]+")
+
 
 class InvalidVoiceResponseOutput(ValueError):
     """Raised by validate_response() when a model output doesn't match the contract."""
@@ -163,7 +171,7 @@ def validate_response(data: dict) -> None:
     if not isinstance(text, str) or not text.strip():
         raise InvalidVoiceResponseOutput("response_text must be a non-empty string")
 
-    sentence_count = len([s for s in re.split(r"[.!?]+", text) if s.strip()])
+    sentence_count = len([s for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()])
     if sentence_count > MAX_SENTENCES:
         raise InvalidVoiceResponseOutput(
             f"response_text has {sentence_count} sentences, max is {MAX_SENTENCES}"
