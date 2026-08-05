@@ -19,6 +19,7 @@ from app.models.audit_log import ActorType
 from app.models.user import User
 from app.models.voice_session import VoiceContext, VoiceSession
 from app.schemas.voice import VoiceQueryResponse
+from app.utils.audio_decode import decode_audio_file
 from app.utils.audit_logger import log_action
 from app.voice.intent_router import route_voice_query
 from app.voice.stt import transcribe_audio
@@ -27,34 +28,6 @@ from app.voice.tts import synthesize_speech
 router = APIRouter()
 
 AUDIO_RESPONSE_DIR = Path(settings.UPLOAD_DIR) / "voice_responses"
-
-
-def _decode_uploaded_audio(content: bytes) -> tuple[bytes, int]:
-    """
-    Decode an uploaded audio file into raw LINEAR16 PCM bytes + its native
-    sample rate -- stt.transcribe_audio() takes raw PCM + an explicit rate,
-    it doesn't parse file containers itself (see its own docstring).
-
-    Uses soundfile/libsndfile, which reliably handles WAV (what every test
-    in this codebase, and a browser MediaRecorder configured for audio/wav,
-    produces). It does NOT reliably handle WebM/Opus, which is
-    MediaRecorder's default in most browsers if not configured otherwise --
-    T-213 (mic UI, not yet built) needs to either request audio/wav
-    explicitly or this function needs a real container decoder added later.
-    Flagging now rather than silently assuming the happy path.
-    """
-    import io
-
-    import numpy as np
-    import soundfile as sf
-
-    try:
-        data, sr = sf.read(io.BytesIO(content), dtype="int16")
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
-    if data.ndim > 1:
-        data = data[:, 0]
-    return data.astype(np.int16).tobytes(), sr
 
 
 async def _get_or_create_demo_user(db: AsyncSession) -> uuid.UUID:
@@ -79,7 +52,7 @@ async def query_voice(
     db: AsyncSession = Depends(get_db),
 ) -> VoiceQueryResponse:
     content = await audio.read()
-    pcm_bytes, sample_rate = _decode_uploaded_audio(content)
+    pcm_bytes, sample_rate = decode_audio_file(content)
 
     transcript_result = await transcribe_audio(pcm_bytes, sample_rate_hertz=sample_rate)
     transcript = transcript_result.transcript
