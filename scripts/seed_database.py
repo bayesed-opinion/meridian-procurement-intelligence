@@ -37,6 +37,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
+from app.utils.embedding_client import embed_text
+from app.utils.llm_client import LLMCallFailed
+
 
 # ─── Fixed UUIDs for deterministic seeding ───
 PROJECT_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
@@ -308,6 +311,36 @@ async def seed_database():
                     ON CONFLICT (id) DO NOTHING
                 """), cl)
             print(f"✅ Clauses seeded ({len(clauses)})")
+
+            # ─── Embed Clauses (T-114) ───
+            # Without this, Clause.embedding_vector stays NULL for every seeded
+            # clause -- search_similar_clauses() (negotiation sim's contradiction
+            # check, voice's non-exact-match explain_clause fallback) filters on
+            # `embedding_vector IS NOT NULL`, so both would silently return
+            # nothing for any seed-data contract. Real contract uploads get this
+            # from contract_pipeline.py's own embed_text() call; seed data needs
+            # its own, same call/task_type, since it bypasses that pipeline.
+            embedded_count, skipped_count, failed_count = 0, 0, 0
+            for cl in clauses:
+                existing = (await session.execute(
+                    text("SELECT embedding_vector FROM clauses WHERE id = :id"), {"id": cl["id"]}
+                )).first()
+                if existing and existing[0] is not None:
+                    skipped_count += 1
+                    continue
+                try:
+                    vector = await embed_text(cl["text_content"], task_type="RETRIEVAL_DOCUMENT")
+                    vec_literal = "[" + ",".join(str(x) for x in vector) + "]"
+                    await session.execute(
+                        text("UPDATE clauses SET embedding_vector = CAST(:vec AS vector) WHERE id = :id"),
+                        {"vec": vec_literal, "id": cl["id"]},
+                    )
+                    embedded_count += 1
+                except LLMCallFailed as exc:
+                    failed_count += 1
+                    print(f"   ⚠️  embedding failed for clause {cl['id']}: {exc}")
+            print(f"✅ Clauses embedded ({embedded_count} new, {skipped_count} already embedded, "
+                  f"{failed_count} failed)")
 
             # ─── Purchase Orders ───
             po_data = []
