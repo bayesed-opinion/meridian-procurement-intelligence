@@ -28,7 +28,7 @@ export default function VendorComparison() {
   function load() {
     setError(false)
     setData(null)
-    compareVendors('tender-2091', [])
+    compareVendors('00000000-0000-0000-0000-000000000020', [])
       .then((res) => {
         setData(res)
         const leader = [...res.ranked_vendors].sort(
@@ -175,7 +175,7 @@ export default function VendorComparison() {
                     onClick={(e) => {
                       e.stopPropagation()
                       navigate(
-                        `/contracts/c-buildcorp-01?highlight=${v.cited_clause_id}`
+                        `/contracts/20000000-0000-0000-0000-000000000001?highlight=${v.cited_clause_id}`
                       )
                     }}
                     className="mono ml-1.5 rounded bg-accent-blue/10 px-1.5 py-0.5 text-[10.5px] text-accent-blue hover:bg-accent-blue/20"

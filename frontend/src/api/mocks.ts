@@ -12,7 +12,7 @@ import type {
 // Clause 4.2 (delivery, "15 calendar days") is the shared anchor cited by
 // both the risk report and the negotiation sim contradiction — keep them in sync.
 export const MOCK_CONTRACT: ContractReportData = {
-  contract_id: 'c-buildcorp-01',
+  contract_id: '20000000-0000-0000-0000-000000000001',
   filename: 'buildcorp_master_agreement_2026.pdf',
   status: 'scored',
   overall_risk_score: 78,

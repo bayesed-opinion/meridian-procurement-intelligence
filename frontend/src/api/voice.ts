@@ -26,11 +26,21 @@ export async function queryVoice(
     )
   }
   const form = new FormData()
-  form.append('audio', audioBlob)
+  form.append('audio', audioBlob, 'recording.webm')
   form.append('context_type', contextType)
   if (contextId) form.append('context_id', contextId)
-  const { data } = await apiClient.post('/voice/query', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+  const token = localStorage.getItem('meridian_token')
+  const baseURL = apiClient.defaults.baseURL || '/api/v1'
+  
+  const res = await fetch(`${baseURL}/voice/query`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
   })
-  return data
+  
+  if (!res.ok) {
+    throw new Error('Voice query failed')
+  }
+  
+  return res.json()
 }

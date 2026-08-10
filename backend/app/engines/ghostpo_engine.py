@@ -279,7 +279,7 @@ async def compute_ghost_po_scores(
             entity_id=po.id,
             action="ghostpo_computed",
             actor="ai",
-            reasoning=f"Computed Ghost PO risk score {risk_score}/100 for PO #{str(po.id)[:8]} ({vendor_name}) with {len(driving_signals)} driving signals",
+            reasoning=f"Computed Ghost PO risk score {risk_score}/100 for PO from {vendor_name} with {len(driving_signals)} driving signals",
             citations=citations,
         )
 

@@ -23,6 +23,7 @@ from app.models import (
     RiskSignal,
     RiskSourceType,
     SeverityLevel,
+    Vendor,
 )
 from app.utils.audit_logger import log_action
 
@@ -118,6 +119,11 @@ async def reconcile_invoices(
         if not po:
             continue
 
+        # Load vendor name for human-readable audit log
+        vendor_res = await db.execute(select(Vendor).where(Vendor.id == invoice.vendor_id))
+        vendor = vendor_res.scalar_one_or_none()
+        vendor_label = vendor.name if vendor else str(invoice.vendor_id)[:8]
+
         # Load linked Vendor contract payment terms clause if available
         clause_query = (
             select(Clause)
@@ -177,7 +183,7 @@ async def reconcile_invoices(
         if is_amount_mismatch:
             pct = (delta_amount / po_val) * 100 if po_val > 0 else 0
             severity = SeverityLevel.high if pct > 15 else SeverityLevel.medium
-            desc = f"Invoice #{str(invoice.id)[:8]} has {amount_type} of ₹{delta_amount:,.2f} ({pct:.1f}% over PO value of ₹{po_val:,.2f})"
+            desc = f"Invoice from {vendor_label} has {amount_type} of ₹{delta_amount:,.2f} ({pct:.1f}% over PO value of ₹{po_val:,.2f})"
             sig = RiskSignal(
                 source_type=RiskSourceType.invoice,
                 invoice_id=invoice.id,
@@ -192,7 +198,7 @@ async def reconcile_invoices(
 
         if is_late:
             severity = SeverityLevel.high if days_late > 45 else SeverityLevel.medium
-            desc = f"Invoice #{str(invoice.id)[:8]} submitted {days_late} days after PO expected delivery date"
+            desc = f"Invoice from {vendor_label} submitted {days_late} days after PO expected delivery date"
             sig = RiskSignal(
                 source_type=RiskSourceType.invoice,
                 invoice_id=invoice.id,
@@ -220,10 +226,10 @@ async def reconcile_invoices(
             db.add(sig)
             signals_created.append(sig)
 
-        # Write audit log
-        reasoning = (
-            f"Reconciled invoice {str(invoice.id)[:8]}: {'MATCHED' if not has_mismatch else 'MISMATCH (' + ', '.join(mismatch_types) + ')'}"
-        )
+        # Write audit log — use vendor name + PO reference instead of raw UUIDs
+        po_ref = getattr(po, 'po_number', None) or getattr(po, 'reference', None) or str(po.id)[:8]
+        status_str = 'MATCHED' if not has_mismatch else f'MISMATCH ({', '.join(mismatch_types)})'
+        reasoning = f"Invoice from {vendor_label} (PO {po_ref}): {status_str}"
         citations = []
         if is_amount_mismatch:
             citations.append({"type": "purchase_order", "id": str(invoice.po_id), "expected_value": po_val})

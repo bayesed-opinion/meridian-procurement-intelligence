@@ -18,10 +18,22 @@ class ContractUploadResponse(BaseModel):
     status: ContractStatus
 
 
+class ClauseProgressItem(BaseModel):
+    id: uuid.UUID
+    section_number: Optional[str] = None
+    page: int
+    category: Optional[str] = None
+    risk_tier: Optional[str] = None
+    preview: Optional[str] = None
+
+
 class ContractStatusProgress(BaseModel):
     total_clauses: int
     scored_clauses: int
     current_stage: str
+    current_clause_title: Optional[str] = None
+    scored_items: list[ClauseProgressItem] = []
+    activities: list[str] = []
 
 
 class ContractStatusResponse(BaseModel):

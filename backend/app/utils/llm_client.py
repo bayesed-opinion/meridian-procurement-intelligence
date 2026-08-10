@@ -13,7 +13,7 @@ from typing import Awaitable, Callable, TypeVar
 
 from google import genai
 
-LLM_TIMEOUT_SECONDS = 8
+LLM_TIMEOUT_SECONDS = 20
 LLM_MAX_ATTEMPTS = 2  # 1 initial call + 1 retry
 
 _client: "genai.Client | None" = None

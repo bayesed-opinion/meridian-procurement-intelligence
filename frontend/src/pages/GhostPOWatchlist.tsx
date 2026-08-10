@@ -92,11 +92,8 @@ export default function GhostPOWatchlist() {
                       )}
                     </Td>
                     <Td>
-                      <div className="font-medium text-text-primary">
+                      <div className="font-medium text-[var(--text-primary)]">
                         {po.vendor_name}
-                      </div>
-                      <div className="mono text-xs text-text-muted">
-                        {po.po_id}
                       </div>
                     </Td>
                     <Td className="mono">{formatCurrency(po.po_value)}</Td>
@@ -137,7 +134,7 @@ export default function GhostPOWatchlist() {
                                       onClick={(e) => {
                                         e.stopPropagation()
                                         navigate(
-                                          `/contracts/c-buildcorp-01?highlight=${signal.clause_id}`
+                                          `/contracts/${po.contract_id || '20000000-0000-0000-0000-000000000001'}?highlight=${signal.clause_id}`
                                         )
                                       }}
                                       className="mono rounded bg-accent-blue/10 px-1.5 py-0.5 text-[10.5px] text-accent-blue hover:bg-accent-blue/20"

@@ -9,8 +9,8 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-bg-surface shadow-card transition-colors duration-200',
-        props.onClick && 'hover:border-accent-blue/30',
+        'glass-card rounded-2xl p-5 backdrop-blur-xl',
+        props.onClick && 'glass-card-interactive',
         className
       )}
       {...props}
@@ -28,7 +28,7 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        'flex items-center justify-between border-b border-border px-4 py-3',
+        'flex items-center justify-between border-b border-white/[0.07] pb-3.5 mb-4',
         className
       )}
       {...props}
@@ -45,7 +45,10 @@ export function CardTitle({
 }: HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
-      className={cn('text-sm font-semibold text-text-primary', className)}
+      className={cn(
+        'text-sm font-semibold tracking-tight text-text-primary flex items-center gap-2',
+        className
+      )}
       {...props}
     >
       {children}

@@ -22,7 +22,7 @@ export default function CollusionGraph() {
   function load() {
     setError(false)
     setData(null)
-    analyzeCollusion('tender-2091')
+    analyzeCollusion('00000000-0000-0000-0000-000000000020')
       .then(setData)
       .catch(() => setError(true))
   }

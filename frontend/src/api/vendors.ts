@@ -11,7 +11,7 @@ export async function compareVendors(
     tender_id: tenderId,
     vendor_ids: vendorIds,
   })
-  return { ranked_vendors: data.ranking, counterfactual: data.counterfactual }
+  return { ranked_vendors: data.ranked_vendors, counterfactual: data.counterfactual }
 }
 
 export async function getCounterfactual(tenderId: string) {

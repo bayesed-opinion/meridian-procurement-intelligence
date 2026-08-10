@@ -11,24 +11,33 @@ import soundfile as sf
 from fastapi import HTTPException
 
 
+import subprocess
+
 def decode_audio_file(content: bytes) -> tuple[bytes, int]:
     """
     Decode an uploaded/embedded audio file into raw LINEAR16 PCM bytes +
-    its native sample rate -- stt.transcribe_audio() takes raw PCM + an
-    explicit rate, it doesn't parse file containers itself.
-
-    Uses soundfile/libsndfile, which reliably handles WAV (what every test
-    in this codebase, and a browser MediaRecorder configured for audio/wav,
-    produces). It does NOT reliably handle WebM/Opus, which is
-    MediaRecorder's default in most browsers if not configured otherwise --
-    T-213 (mic UI, not yet built) needs to either request audio/wav
-    explicitly or this function needs a real container decoder added later.
-    Flagging now rather than silently assuming the happy path.
+    its native sample rate.
+    Uses ffmpeg to handle WebM/Opus and other formats reliably.
     """
     try:
-        data, sr = sf.read(io.BytesIO(content), dtype="int16")
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-i", "pipe:0",
+            "-f", "s16le",
+            "-acodec", "pcm_s16le",
+            "-ar", "16000",
+            "-ac", "1",
+            "pipe:1"
+        ]
+        process = subprocess.Popen(
+            cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        )
+        out, err = process.communicate(input=content)
+        if process.returncode != 0:
+            raise HTTPException(status_code=400, detail=f"FFmpeg failed: {err.decode('utf-8')}")
+        return out, 16000
     except Exception as exc:
+        if isinstance(exc, HTTPException):
+            raise exc
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
-    if data.ndim > 1:
-        data = data[:, 0]
-    return data.astype(np.int16).tobytes(), sr

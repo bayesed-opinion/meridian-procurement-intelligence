@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FileText } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -16,6 +16,7 @@ import { CATEGORY_LABELS } from '@/lib/constants'
 import { tierColorVar } from '@/lib/utils'
 
 export default function ContractReport() {
+  const navigate = useNavigate()
   const { contractId } = useParams<{ contractId: string }>()
   const [searchParams] = useSearchParams()
   const [report, setReport] = useState<ContractReportData | null>(null)
@@ -51,15 +52,15 @@ export default function ContractReport() {
   }, [searchParams, report])
 
   return (
-    <div>
+    <div className="space-y-6 pb-12 animate-fade-in">
       <PageHeader
         eyebrow="Pre-signature · Mode 1"
         title="Contract Risk Report"
         description={report ? report.filename : 'Loading contract…'}
         actions={
-          <Button variant="secondary">
+          <Button variant="secondary" onClick={() => navigate('/upload')}>
             <FileText size={14} />
-            New contract
+            New Contract
           </Button>
         }
       />

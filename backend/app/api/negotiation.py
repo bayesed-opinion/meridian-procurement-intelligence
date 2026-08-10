@@ -64,6 +64,20 @@ async def run_negotiation_sim_endpoint(
         alert_card=alert_card, citation=citation, audio_url=result.audio_url,
     )
 
+@router.get("/cached")
+async def get_cached_negotiation_sim(db: AsyncSession = Depends(get_db)):
+    from sqlalchemy import select
+    from app.models.demo_cache import DemoCache
+    from datetime import datetime, timezone
+    
+    cached = (
+        await db.execute(select(DemoCache).where(DemoCache.cache_key == "negotiation_sim_default"))
+    ).scalar_one_or_none()
+    
+    if cached is not None and cached.expires_at > datetime.now(timezone.utc):
+        return cached.response_data
+    raise HTTPException(status_code=404, detail="No cached negotiation simulation found")
+
 
 @router.get("/audio/{filename}")
 async def get_negotiation_sim_audio(filename: str):

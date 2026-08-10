@@ -68,12 +68,19 @@ async def query_voice(
 
     result = await route_voice_query(db, transcript, context_type, parsed_context_id)
 
-    audio_bytes = await synthesize_speech(result.response_text)
     session_id = uuid.uuid4()
     AUDIO_RESPONSE_DIR.mkdir(parents=True, exist_ok=True)
     audio_path = AUDIO_RESPONSE_DIR / f"{session_id}.mp3"
-    audio_path.write_bytes(audio_bytes)
-    audio_url = f"/api/v1/voice/audio/{session_id}"
+    audio_url = None
+
+    try:
+        audio_bytes = await synthesize_speech(result.response_text)
+        if audio_bytes:
+            audio_path.write_bytes(audio_bytes)
+            audio_url = f"/api/v1/voice/audio/{session_id}"
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Voice synthesis failed (gracefully degraded to text): {e}")
 
     user_id = await _get_or_create_demo_user(db)
     try:
@@ -84,7 +91,7 @@ async def query_voice(
     db.add(VoiceSession(
         id=session_id, user_id=user_id, context_type=voice_context, context_id=parsed_context_id,
         transcript=transcript, intent=result.intent, response_text=result.response_text,
-        audio_ref=str(audio_path), cited_entities=result.cited_entity_ids,
+        audio_ref=str(audio_path) if audio_url else None, cited_entities=result.cited_entity_ids,
     ))
     await log_action(
         db, entity_type="voice_session", entity_id=session_id, action="voice_query_processed",
@@ -102,6 +109,38 @@ async def query_voice(
 @router.get("/audio/{session_id}")
 async def get_voice_audio(session_id: uuid.UUID):
     path = AUDIO_RESPONSE_DIR / f"{session_id}.mp3"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Audio not found")
+    return FileResponse(str(path), media_type="audio/mpeg")
+
+
+@router.get("/welcome")
+async def get_welcome_message():
+    """Returns the Dashboard welcome voice message."""
+    text = "Welcome to Meridian Autonomous Procurement Governance. Continuous intelligence is active across pre-signature contracts, ghost PO watchlists, and vendor collusion networks. Your morning intelligence briefing is ready."
+    session_id = uuid.uuid4()
+    AUDIO_RESPONSE_DIR.mkdir(parents=True, exist_ok=True)
+    audio_path = AUDIO_RESPONSE_DIR / f"welcome_{session_id}.mp3"
+    
+    try:
+        audio_bytes = await synthesize_speech(text)
+        if audio_bytes:
+            audio_path.write_bytes(audio_bytes)
+            return {
+                "text": text,
+                "audio_url": f"/api/v1/voice/welcome-audio/welcome_{session_id}.mp3"
+            }
+    except Exception:
+        pass
+
+    return {"text": text, "audio_url": None}
+
+
+@router.get("/welcome-audio/{filename}")
+async def get_welcome_audio(filename: str):
+    if "/" in filename or "\\" in filename or not filename.endswith(".mp3"):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    path = AUDIO_RESPONSE_DIR / filename
     if not path.exists():
         raise HTTPException(status_code=404, detail="Audio not found")
     return FileResponse(str(path), media_type="audio/mpeg")

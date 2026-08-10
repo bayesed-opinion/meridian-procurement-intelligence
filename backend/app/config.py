@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "dev_secret_key_change_in_prod"
 
     # GCP Configuration
-    GOOGLE_APPLICATION_CREDENTIALS: str = "credentials/gcp_service_account.json"
+    GOOGLE_APPLICATION_CREDENTIALS: str = ""
     GOOGLE_CLOUD_PROJECT: str = "meridian-hackathon-2026"
 
     # Feature Flags
@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads"
 
     model_config = {
-        "env_file": ".env",
+        "env_file": [".env", "../.env"],
         "env_file_encoding": "utf-8",
         "extra": "ignore",
     }

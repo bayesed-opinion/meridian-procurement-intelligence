@@ -16,6 +16,7 @@ from app.models.contract import Contract
 from app.models.contract import ContractStatus
 from app.models.project import Project
 from app.schemas.contracts import (
+    ClauseProgressItem,
     ClauseReport,
     ContractReportResponse,
     ContractStatusProgress,
@@ -133,27 +134,50 @@ async def get_contract_status(
     contract = await _get_contract_or_404(db, contract_id)
 
     clauses = (
-        await db.execute(select(Clause).where(Clause.contract_id == contract_id))
+        await db.execute(select(Clause).where(Clause.contract_id == contract_id).order_by(Clause.page, Clause.id))
     ).scalars().all()
 
     progress = None
     if clauses:
-        # T-115: "scored" here means "successfully classified" (category set),
-        # not "attempted" -- a clause that failed classification looks
-        # identical to one not yet reached (both have category=None), since
-        # nothing on Clause marks "attempted". Fixing that needs a schema
-        # change (Hiruthik-only), so this undercounts failures rather than
-        # overclaiming progress -- flagged in docs/02_ticket_breakdown.md.
         scored_clauses = sum(1 for c in clauses if c.category is not None)
         total_clauses = len(clauses)
         if contract.status == ContractStatus.scoring:
             current_stage = f"Scoring risk for clause {scored_clauses}/{total_clauses}"
+        elif contract.status == ContractStatus.scored:
+            current_stage = "Risk analysis & embeddings complete"
         else:
             current_stage = contract.status.value
+
+        scored_items = [
+            ClauseProgressItem(
+                id=c.id,
+                section_number=c.section_number,
+                page=c.page,
+                category=c.category,
+                risk_tier=c.risk_tier.value if c.risk_tier else "unscored",
+                preview=(c.text_content[:120] + "...") if c.text_content else None,
+            )
+            for c in clauses
+            if c.category is not None
+        ]
+
+        activities = [
+            "PyMuPDF: Ingested document stream",
+            f"Segmentation: Identified {total_clauses} clauses across pages",
+        ]
+        if scored_clauses > 0:
+            activities.append(f"Gemini 2.5 Flash: Scored {scored_clauses}/{total_clauses} clauses")
+        if contract.status == ContractStatus.scored:
+            activities.append(f"Rollup: Computed overall risk score {contract.overall_risk_score}/100")
+            activities.append("Embeddings: text-embedding-004 generated vector representations")
+
         progress = ContractStatusProgress(
             total_clauses=total_clauses,
             scored_clauses=scored_clauses,
             current_stage=current_stage,
+            current_clause_title=f"Clause {scored_clauses + 1}" if scored_clauses < total_clauses else "Completed",
+            scored_items=scored_items,
+            activities=activities,
         )
 
     return ContractStatusResponse(
@@ -184,12 +208,26 @@ async def get_contract_report(contract_id: uuid.UUID, db: AsyncSession = Depends
         await db.execute(select(Clause).where(Clause.contract_id == contract_id))
     ).scalars().all()
 
+    # top_drivers may be stored as plain strings (seed data) or as dicts
+    # (from risk_engine.get_top_drivers()). Handle both.
+    top_drivers = []
+    for d in (contract.top_drivers or []):
+        if isinstance(d, dict):
+            top_drivers.append(TopDriver(**d))
+        elif isinstance(d, str):
+            top_drivers.append(TopDriver(
+                clause_id=uuid.UUID(int=0),
+                category=None,
+                risk_tier="high",
+                summary=d,
+            ))
+
     return ContractReportResponse(
         contract_id=contract.id,
         filename=contract.filename,
         status=contract.status,
         overall_risk_score=contract.overall_risk_score,
-        top_drivers=[TopDriver(**d) for d in (contract.top_drivers or [])],
+        top_drivers=top_drivers,
         clauses=[
             ClauseReport(
                 clause_id=c.id,

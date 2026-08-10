@@ -51,3 +51,5 @@ httpx>=0.28.0
 # Graph analysis (T-305 collusion engine — Louvain clustering over the
 # vendor relationship graph)
 networkx
+numpy>=1.26.0
+soundfile>=0.12.0

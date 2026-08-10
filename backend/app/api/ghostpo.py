@@ -41,10 +41,12 @@ async def get_watchlist(
 ):
     """Fetch cached Ghost PO watchlist ordered by risk score descending."""
     # Query cached scores joined with purchase order and vendor
+    from app.models.contract import Contract
     query = (
-        select(GhostPOScore, PurchaseOrder, Vendor)
+        select(GhostPOScore, PurchaseOrder, Vendor, Contract.id)
         .join(PurchaseOrder, GhostPOScore.po_id == PurchaseOrder.id)
         .join(Vendor, PurchaseOrder.vendor_id == Vendor.id)
+        .outerjoin(Contract, Vendor.id == Contract.vendor_id)
         .order_by(desc(GhostPOScore.risk_score))
     )
     result = await db.execute(query)
@@ -60,9 +62,10 @@ async def get_watchlist(
         }
 
     watchlist = []
-    for score_row, po_row, vendor_row in rows:
+    for score_row, po_row, vendor_row, contract_id in rows:
         watchlist.append({
             "po_id": str(po_row.id),
+            "contract_id": str(contract_id) if contract_id else None,
             "vendor_name": vendor_row.name,
             "po_value": float(po_row.value),
             "risk_score": float(score_row.risk_score),

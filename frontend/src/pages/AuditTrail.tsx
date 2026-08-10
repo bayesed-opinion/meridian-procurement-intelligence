@@ -18,7 +18,7 @@ const ACTION_LABEL: Record<string, string> = {
 }
 
 const CITATION_ROUTE: Record<string, (id: string) => string> = {
-  clause: (id) => `/contracts/c-buildcorp-01?highlight=${id}`,
+  clause: (id) => `/contracts/20000000-0000-0000-0000-000000000001?highlight=${id}`,
   contract: (id) => `/contracts/${id}`,
   purchase_order: () => '/ghost-po',
   cluster: () => '/collusion',

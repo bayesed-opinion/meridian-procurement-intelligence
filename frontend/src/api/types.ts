@@ -28,14 +28,26 @@ export interface ContractReportData {
   scored_at: string
 }
 
+export interface ClauseProgressItem {
+  id: string
+  section_number?: string
+  page: number
+  category?: string
+  risk_tier?: RiskTier
+  preview?: string
+}
+
 export interface ContractStatus {
   contract_id: string
   status: string
   stage: string
-  progress: {
+  progress?: {
     total_clauses: number
     scored_clauses: number
     current_stage: string
+    current_clause_title?: string
+    scored_items?: ClauseProgressItem[]
+    activities?: string[]
   }
 }
 
@@ -51,6 +63,7 @@ export interface DrivingSignal {
 
 export interface WatchlistItem {
   po_id: string
+  contract_id?: string
   vendor_name: string
   po_value: number
   risk_score: number

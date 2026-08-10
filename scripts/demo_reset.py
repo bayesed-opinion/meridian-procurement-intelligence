@@ -35,7 +35,7 @@ from seed_database import seed_database, TENDER_ID, BUILDCORP_ID, STEELPRO_ID, T
 async def pre_cache_demo_outputs(db):
     """Pre-cache known demo endpoints (T-309) for instant judging demo."""
     now = datetime.now(timezone.utc)
-    expires = now + timedelta(days=30)
+    expires = now  # Expire immediately so live engine regenerates with real audio
 
     # 1. Dashboard summary cache
     dashboard_payload = {
@@ -47,7 +47,7 @@ async def pre_cache_demo_outputs(db):
         },
         "briefing": {
             "text": "Good morning. Three purchase orders need attention today. BuildCorp Ltd PO-1042 has high risk (score 87) due to late delivery and invoice overage. SteelPro Infra has 2 late invoice submissions.",
-            "audio_url": "/media/briefing/morning_briefing.mp3",
+            "audio_url": None,  # No fake URL — live engine will generate real audio
             "generated_at": now.isoformat(),
         },
     }
@@ -81,7 +81,7 @@ async def pre_cache_demo_outputs(db):
     }
 
     cache_items = [
-        ("dashboard_summary", "dashboard", dashboard_payload, "/media/briefing/morning_briefing.mp3"),
+        ("dashboard_summary", "dashboard", dashboard_payload, ""),
         ("negotiation_sim_default", "negotiation_sim", neg_sim_payload, "/media/voice/negotiation_sim_01.mp3"),
     ]
 

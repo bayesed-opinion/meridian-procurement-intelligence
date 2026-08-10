@@ -16,7 +16,7 @@ const MOCK_AUDIT: AuditEvent[] = [
     actor: 'risk_engine',
     reasoning:
       'Contract overall risk score computed: 78/100 (drivers 2.1, 6.3, 3.4).',
-    citations: [{ type: 'contract', id: 'c-buildcorp-01' }],
+    citations: [{ type: 'contract', id: '20000000-0000-0000-0000-000000000001' }],
     timestamp: '2026-07-25T09:00:40Z',
   },
   {

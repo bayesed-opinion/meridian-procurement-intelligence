@@ -57,7 +57,11 @@ export function useVoice({
       res.citations.forEach((c) => onCitation?.(c))
       setState('speaking')
       if (res.audio_url) {
-        audio.play(res.audio_url, () => setState('idle'))
+        // audio_url is a relative path like /api/v1/voice/audio/xxx
+        // Prepend the backend origin so the browser can fetch it
+        const backendOrigin = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1').replace(/\/api\/v1$/, '')
+        const fullUrl = `${backendOrigin}${res.audio_url}`
+        audio.play(fullUrl, () => setState('idle'))
       } else {
         const estMs = Math.max(1200, res.response_text.split(' ').length * 220)
         setTimeout(() => setState('idle'), estMs)

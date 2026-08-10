@@ -56,8 +56,9 @@ async def startup_event():
     # can silently return empty transcripts. See backend/app/voice/stt.py
     # module docstring ("COLD-START PITFALL") for the full story.
     from app.voice.stt import preload_model
-    await preload_model()
-    logger.info("STT model preloaded.")
+    import asyncio
+    asyncio.create_task(preload_model())
+    logger.info("STT model preloading in background.")
 
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"])

@@ -2,7 +2,6 @@ import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
   Upload,
-  FileText,
   Radar,
   Scale,
   PhoneCall,
@@ -18,16 +17,11 @@ export interface NavItem {
 
 // Flip once Antareep confirms the voice track survived the July 25 cut-line
 // (T-210/T-211/T-212 done). VoiceMic is fully wired but stays dormant until then.
-export const VOICE_ENABLED = false
+export const VOICE_ENABLED = true
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { label: 'Upload Contract', path: '/upload', icon: Upload },
-  {
-    label: 'Contract Report',
-    path: '/contracts/c-buildcorp-01',
-    icon: FileText,
-  },
   { label: 'Ghost PO Watchlist', path: '/ghost-po', icon: Radar },
   { label: 'Vendor Comparison', path: '/vendors', icon: Scale },
   { label: 'Negotiation Sim', path: '/negotiation-sim', icon: PhoneCall },

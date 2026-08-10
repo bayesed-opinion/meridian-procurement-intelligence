@@ -5,11 +5,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { AlertCard } from '@/components/ui/AlertCard'
-import {
-  SCRIPTED_TRANSCRIPT,
-  CONTRADICTION_DELAY_MS,
-  MOCK_NEGOTIATION_RESULT,
-} from '@/api/mocks'
+import { SCRIPTED_TRANSCRIPT, CONTRADICTION_DELAY_MS } from '@/api/mocks'
+import { runNegotiationSim } from '@/api/negotiationSim'
+import type { NegotiationSimResult } from '@/api/types'
 import { cn } from '@/lib/utils'
 
 const WORD_INTERVAL_MS = 110
@@ -17,14 +15,13 @@ const LINE_PAUSE_MS = 350
 
 type RunState = 'idle' | 'playing' | 'contradiction'
 
-const contradiction = MOCK_NEGOTIATION_RESULT.contradictions[0]
-
 export default function NegotiationSim() {
   const navigate = useNavigate()
   const [state, setState] = useState<RunState>('idle')
   const [visibleLines, setVisibleLines] = useState<
     { speaker: string; words: string[] }[]
   >([])
+  const [simResult, setSimResult] = useState<NegotiationSimResult | null>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
   function clearTimers() {
@@ -34,10 +31,15 @@ export default function NegotiationSim() {
 
   useEffect(() => () => clearTimers(), [])
 
-  function run() {
+  async function run() {
     clearTimers()
     setVisibleLines([])
     setState('playing')
+    setSimResult(null)
+    
+    // Fetch real or mocked result
+    const result = await runNegotiationSim()
+    setSimResult(result)
 
     let cumulativeDelay = 0
     SCRIPTED_TRANSCRIPT.forEach((line, lineIdx) => {
@@ -69,6 +71,8 @@ export default function NegotiationSim() {
     )
     timers.current.push(contradictionTimer)
   }
+
+  const contradiction = simResult?.contradictions?.[0]
 
   return (
     <div>
@@ -121,13 +125,13 @@ export default function NegotiationSim() {
             state !== 'contradiction' && 'items-center justify-center'
           )}
         >
-          {state === 'contradiction' ? (
+          {state === 'contradiction' && contradiction ? (
             <AlertCard
               title="CONTRADICTION DETECTED"
               actionLabel="View Clause"
               onAction={() =>
                 navigate(
-                  `/contracts/c-buildcorp-01?highlight=${contradiction.actual_clause.clause_id}`
+                  `/contracts/20000000-0000-0000-0000-000000000001?highlight=${contradiction.actual_clause.clause_id}`
                 )
               }
             >
@@ -140,11 +144,7 @@ export default function NegotiationSim() {
               <div className="mt-1">
                 Contract states:{' '}
                 <span className="mono font-semibold">
-                  &ldquo;
-                  {contradiction.actual_clause.text.match(
-                    /fifteen.*?days/i
-                  )?.[0] ?? '15 calendar days'}
-                  &rdquo;
+                  &ldquo;{contradiction.actual_clause.text}&rdquo;
                 </span>{' '}
                 — Clause {contradiction.actual_clause.section}
               </div>

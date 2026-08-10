@@ -30,7 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Clause, Contract, RiskTier, Vendor, VendorHistory, VendorScore
+from app.models import Clause, Contract, RiskTier, Tender, Vendor, VendorHistory, VendorScore
 from app.models.audit_log import ActorType
 from app.prompts.vendor_scoring import (
     LLM_CRITERIA,
@@ -203,9 +203,12 @@ async def score_vendor(vendor_id: uuid.UUID, tender_id: uuid.UUID,
         )
         await db.execute(stmt)
 
+    tender = await db.get(Tender, tender_id)
+    tender_label = tender.name if tender else str(tender_id)
+
     await log_action(
         db, entity_type="vendor", entity_id=vendor_id, action="vendor_scored", actor=ActorType.ai,
-        reasoning=f"Scored {vendor.name} for tender {tender_id}: overall "
+        reasoning=f"Scored {vendor.name} for '{tender_label}': overall "
                   f"{result.overall_score_100}/100.",
         citations=[
             {"criterion": c.criterion, "score": c.score, "cited_clause_id": str(c.cited_clause_id)
