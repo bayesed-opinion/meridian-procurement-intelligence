@@ -159,7 +159,15 @@ def build_signal_graph(dataset: dict) -> nx.Graph:
 
 
 def analyze_collusion(dataset_path: Path = DEFAULT_DATASET_PATH) -> dict:
-    """Returns {clusters: [...], graph_edges: [...]} per the T-305 AC."""
+    """Returns {vendors: [...], clusters: [...], graph_edges: [...]} per the T-305 AC.
+
+    `vendors` is every bidder in the dataset, clustered or not -- without it,
+    the graph only ever renders the handful of vendors involved in a flagged
+    pair, with no surrounding "sea of independents" for contrast. That made
+    the whole feature read as opaque: a viewer has no way to tell a real
+    detection (a few flagged pairs standing out against many clean vendors)
+    from the engine just connecting whatever vendors happened to be passed in.
+    """
     dataset = load_dataset(dataset_path)
     graph = build_signal_graph(dataset)
 
@@ -191,7 +199,9 @@ def analyze_collusion(dataset_path: Path = DEFAULT_DATASET_PATH) -> dict:
         for u, v, data in graph.edges(data=True)
     ]
 
-    return {"clusters": clusters, "graph_edges": graph_edges}
+    vendors = [{"id": v["id"], "name": v["name"]} for v in dataset["vendors"]]
+
+    return {"vendors": vendors, "clusters": clusters, "graph_edges": graph_edges}
 
 
 if __name__ == "__main__":

@@ -6,8 +6,9 @@ import { Table, Th, Td, Tr } from '@/components/ui/Table'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { getAuditEvents } from '@/api/audit'
-import type { AuditEvent } from '@/api/types'
+import type { AuditEvent, AuditCitation } from '@/api/types'
 import { formatDate, cn } from '@/lib/utils'
+import { resolveHighlightRoute } from '@/lib/clauseLookup'
 
 const ACTION_LABEL: Record<string, string> = {
   clause_classified: 'RISK FLAG',
@@ -15,13 +16,102 @@ const ACTION_LABEL: Record<string, string> = {
   ghostpo_computed: 'WATCHLIST',
   vendor_scored: 'VENDOR EVAL',
   collusion_flagged: 'COLLUSION',
+  counterfactual_computed: 'COUNTERFACTUAL',
+  invoice_reconciled: 'INVOICE',
+  contradiction_detected: 'CONTRADICTION',
+  voice_query_processed: 'VOICE QUERY',
 }
 
-const CITATION_ROUTE: Record<string, (id: string) => string> = {
-  clause: (id) => `/contracts/20000000-0000-0000-0000-000000000001?highlight=${id}`,
-  contract: (id) => `/contracts/${id}`,
-  purchase_order: () => '/ghost-po',
-  cluster: () => '/collusion',
+// Backend's actor field is always literally "ai" (ActorType has only
+// ai/user, and nothing user-triggered gets logged today) -- true, but
+// "ai" for every single row tells you nothing about which of six
+// different engines actually did the work. action already identifies
+// that unambiguously, so derive the displayed actor from it instead of
+// showing the raw enum value.
+const ACTOR_LABEL: Record<string, string> = {
+  clause_classified: 'Risk Engine',
+  contract_scored: 'Risk Engine',
+  ghostpo_computed: 'Ghost PO Engine',
+  vendor_scored: 'Vendor Scoring Engine',
+  collusion_flagged: 'Collusion Engine',
+  counterfactual_computed: 'Counterfactual Engine',
+  invoice_reconciled: 'Invoice Reconciler',
+  contradiction_detected: 'Negotiation Engine',
+  voice_query_processed: 'Voice Assistant',
+}
+
+const ENTITY_TYPE_LABEL: Record<string, string> = {
+  contract: 'Contract',
+  purchase_order: 'Purchase Order',
+  vendor: 'Vendor',
+  tender: 'Tender',
+  invoice: 'Invoice',
+  voice_session: 'Voice Session',
+}
+
+interface NormalizedCitation {
+  label: string
+  route: string | null
+}
+
+// Every engine that calls log_action() writes its own citations shape (see
+// AuditCitation's own comment in api/types.ts) -- this is what actually
+// reconciles all five real shapes into one readable, and where possible
+// clickable, label instead of the raw JSON blob. Duck-typed on whichever
+// fields are actually present rather than a `kind` discriminant, since
+// none of the five shapes carry one.
+function normalizeCitation(c: AuditCitation): NormalizedCitation {
+  // counterfactual_computed: {id, type: "vendor", role: "winner"|"runner_up"}
+  // -- both citations share type "vendor", which is what "vendor vendor"
+  // was: role is what actually distinguishes them.
+  if (typeof c.role === 'string' && typeof c.id === 'string') {
+    return { label: `vendor (${c.role.replace('_', ' ')})`, route: null }
+  }
+  // vendor_scored: {criterion, score, confidence, cited_clause_id}. No
+  // type/id at all -- criterion is the only human-meaningful label here,
+  // and it's only navigable when this specific criterion cited a clause.
+  if (typeof c.criterion === 'string') {
+    const clauseId = c.cited_clause_id
+    return {
+      label: typeof c.score === 'number' ? `${c.criterion} (${c.score.toFixed(1)})` : c.criterion,
+      route:
+        typeof clauseId === 'string'
+          ? `/contracts/20000000-0000-0000-0000-000000000001?highlight=${clauseId}`
+          : null,
+    }
+  }
+  // contradiction_detected (negotiation sim): {section, clause_id} -- no
+  // "type" field, uses clause_id instead of id.
+  if (typeof c.clause_id === 'string') {
+    return {
+      label: c.section ? `clause ${c.section}` : 'clause',
+      route: `/contracts/20000000-0000-0000-0000-000000000001?highlight=${c.clause_id}`,
+    }
+  }
+  // voice_query_processed: {entity_id} only -- no type, so no route can be
+  // built (we don't know what kind of thing this id refers to).
+  if (typeof c.entity_id === 'string') {
+    return { label: `ref ${c.entity_id.slice(0, 8)}`, route: null }
+  }
+  // ghostpo_computed / invoice_reconciled: {type, id, ...}. The common
+  // case, and the only one the old code actually handled correctly.
+  if (typeof c.type === 'string' && typeof c.id === 'string') {
+    const label = c.section ? `${c.type} ${c.section}` : `${c.type} ${c.id.slice(0, 8)}`
+    if (c.type === 'clause') {
+      return { label, route: `/contracts/20000000-0000-0000-0000-000000000001?highlight=${c.id}` }
+    }
+    if (c.type === 'contract') {
+      return { label, route: `/contracts/${c.id}` }
+    }
+    if (c.type === 'purchase_order') {
+      return { label, route: '/ghost-po' }
+    }
+    if (c.type === 'cluster') {
+      return { label, route: '/collusion' }
+    }
+    return { label, route: null }
+  }
+  return { label: 'reference', route: null }
 }
 
 export default function AuditTrail() {
@@ -41,19 +131,20 @@ export default function AuditTrail() {
 
   useEffect(load, [])
 
+  // entity_type is the log row's own field (contract/purchase_order/vendor/
+  // tender/invoice/voice_session -- 6 real values). The old code built this
+  // from citations[].type instead, which most rows don't even have (see
+  // normalizeCitation's comment on the five different citation shapes) --
+  // that's why the dropdown only ever showed "vendor" and nothing else.
   const entityTypes = useMemo(() => {
     if (!events) return []
-    return Array.from(
-      new Set(events.flatMap((e) => e.citations.map((c) => c.type)))
-    )
+    return Array.from(new Set(events.map((e) => e.entity_type))).sort()
   }, [events])
 
   const filtered = useMemo(() => {
     if (!events) return []
     if (entityFilter === 'all') return events
-    return events.filter((e) =>
-      e.citations.some((c) => c.type === entityFilter)
-    )
+    return events.filter((e) => e.entity_type === entityFilter)
   }, [events, entityFilter])
 
   return (
@@ -79,7 +170,7 @@ export default function AuditTrail() {
               <option value="all">All entity types</option>
               {entityTypes.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {ENTITY_TYPE_LABEL[t] ?? t}
                 </option>
               ))}
             </select>
@@ -130,7 +221,7 @@ export default function AuditTrail() {
                     <Td className="mono text-xs font-medium text-accent-blue">
                       {ACTION_LABEL[e.action] ?? e.action}
                     </Td>
-                    <Td className="mono text-xs">{e.actor}</Td>
+                    <Td className="mono text-xs">{ACTOR_LABEL[e.action] ?? 'Meridian AI'}</Td>
                     <Td
                       className={cn(
                         'max-w-md text-[13px] text-text-secondary',
@@ -141,18 +232,27 @@ export default function AuditTrail() {
                     </Td>
                     <Td>
                       <div className="flex flex-wrap gap-1.5">
+                        {e.citations.length === 0 && (
+                          <span className="text-[10.5px] text-text-muted">&mdash;</span>
+                        )}
                         {e.citations.map((c, i) => {
-                          const route = CITATION_ROUTE[c.type]
+                          const { label, route } = normalizeCitation(c)
                           return (
                             <button
                               key={i}
-                              onClick={(ev) => {
+                              disabled={!route}
+                              onClick={async (ev) => {
                                 ev.stopPropagation()
-                                if (route) navigate(route(c.id))
+                                if (route) navigate(await resolveHighlightRoute(route))
                               }}
-                              className="mono rounded bg-accent-blue/10 px-1.5 py-0.5 text-[10.5px] text-accent-blue hover:bg-accent-blue/20"
+                              className={cn(
+                                'mono rounded px-1.5 py-0.5 text-[10.5px]',
+                                route
+                                  ? 'bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20 cursor-pointer'
+                                  : 'bg-bg-elevated text-text-muted cursor-default'
+                              )}
                             >
-                              {c.section ? `${c.type} ${c.section}` : c.type}
+                              {label}
                             </button>
                           )
                         })}

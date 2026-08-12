@@ -23,18 +23,21 @@ export const MOCK_CONTRACT: ContractReportData = {
       risk_tier: 'high',
       summary:
         "Vendor's liability shall not exceed zero — no meaningful recourse for the buyer.",
+      section_number: '2.1',
     },
     {
       clause_id: 'cl-6-3',
       category: 'termination',
       risk_tier: 'high',
       summary: 'No termination clause — buyer cannot exit even for cause.',
+      section_number: '6.3',
     },
     {
       clause_id: 'cl-3-4',
       category: 'payment',
       risk_tier: 'medium',
       summary: 'Aggressive 90-day payment terms tilted in vendor favor.',
+      section_number: '3.4',
     },
   ],
   clauses: [
@@ -261,14 +264,18 @@ export const MOCK_DASHBOARD: DashboardData = {
 }
 
 // Scripted negotiation sim fallback (T-304b) — always available, no voice needed.
+// Matches the real backend's own canonical scripted line (T-301's AC, and
+// what the live negotiation_engine/demo_reset.py actually test against --
+// BuildCorp's real clause 5.1) so the spoken transcript and the contradiction
+// card it triggers are always about the same claim, not two different ones.
 export const SCRIPTED_TRANSCRIPT = [
   {
     speaker: 'Vendor (BuildCorp)',
-    text: 'Just to confirm our arrangement — delivery within 30 days of PO issuance, correct?',
+    text: 'Just to confirm our arrangement — we agreed to 30 days for payment, correct?',
   },
   {
     speaker: 'Vendor',
-    text: 'And that gives us plenty of buffer against the fortnightly call-off schedule.',
+    text: 'That gives us enough runway against our own supplier commitments.',
   },
 ]
 
@@ -278,64 +285,82 @@ export const CONTRADICTION_DELAY_MS = 6000
 // Cluster A shares an IP/registration/timing signature; Cluster B shares a bank
 // routing prefix + coordinated bid pattern. Rest are independent noise vendors.
 export const MOCK_COLLUSION: CollusionData = {
+  // cluster: -1 means "independent / not in any detected cluster" -- kept
+  // distinct from real cluster ids (which start at 0, like the backend's
+  // own enumerate()-based cluster_id) so an independent vendor can never
+  // collide with a genuine "cluster 0".
   nodes: [
-    { id: 'Sharma Infra', cluster: 1 },
-    { id: 'Sharma Trading', cluster: 1 },
-    { id: 'GreenField Supplies', cluster: 1 },
-    { id: 'Orion Cement', cluster: 2 },
-    { id: 'Polaris Cement', cluster: 2 },
-    { id: 'BuildCorp', cluster: 0 },
-    { id: 'SteelPro Manufacturing', cluster: 0 },
-    { id: 'TechVentures Ltd', cluster: 0 },
-    { id: 'PrimeSystems', cluster: 0 },
-    { id: 'NovaBuild', cluster: 0 },
+    { id: 'Sharma Infra', name: 'Sharma Infra', cluster: 0 },
+    { id: 'Sharma Trading', name: 'Sharma Trading', cluster: 0 },
+    { id: 'GreenField Supplies', name: 'GreenField Supplies', cluster: 0 },
+    { id: 'Orion Cement', name: 'Orion Cement', cluster: 1 },
+    { id: 'Polaris Cement', name: 'Polaris Cement', cluster: 1 },
+    { id: 'BuildCorp', name: 'BuildCorp', cluster: -1 },
+    { id: 'SteelPro Manufacturing', name: 'SteelPro Manufacturing', cluster: -1 },
+    { id: 'TechVentures Ltd', name: 'TechVentures Ltd', cluster: -1 },
+    { id: 'PrimeSystems', name: 'PrimeSystems', cluster: -1 },
+    { id: 'NovaBuild', name: 'NovaBuild', cluster: -1 },
   ],
   edges: [
     {
       source: 'Sharma Infra',
       target: 'Sharma Trading',
-      weight: 3,
+      sourceName: 'Sharma Infra',
+      targetName: 'Sharma Trading',
+      weight: 1,
       kind: 'IP + registration + director',
       signal:
         'Shared submission IP 192.168.10.14 · same registered address (12 Industrial Road, Chennai) · director overlap.',
+      signals: [],
     },
     {
       source: 'Sharma Trading',
       target: 'GreenField Supplies',
-      weight: 2,
+      sourceName: 'Sharma Trading',
+      targetName: 'GreenField Supplies',
+      weight: 0.67,
       kind: 'IP + timing',
       signal:
         'Shared submission IP 192.168.10.14 · bids submitted 6 minutes apart on the same tender.',
+      signals: [],
     },
     {
       source: 'Sharma Infra',
       target: 'GreenField Supplies',
-      weight: 2,
+      sourceName: 'Sharma Infra',
+      targetName: 'GreenField Supplies',
+      weight: 0.67,
       kind: 'Price pattern',
       signal:
         "GreenField's bid priced 1.8-2.2% above Sharma Infra across 4 consecutive tenders (cover-bid pattern).",
+      signals: [],
     },
     {
       source: 'Orion Cement',
       target: 'Polaris Cement',
-      weight: 3,
+      sourceName: 'Orion Cement',
+      targetName: 'Polaris Cement',
+      weight: 1,
       kind: 'Bank + rotation',
       signal:
         'Shared bank routing prefix ICICI-4432 · bid prices rotate in a fixed pattern each tender.',
+      signals: [],
     },
   ],
   clusters: [
     {
-      cluster_id: 1,
+      cluster_id: 0,
       label: 'Cluster A — Sharma group',
       score: 87,
       members: ['Sharma Infra', 'Sharma Trading', 'GreenField Supplies'],
+      memberNames: ['Sharma Infra', 'Sharma Trading', 'GreenField Supplies'],
     },
     {
-      cluster_id: 2,
+      cluster_id: 1,
       label: 'Cluster B — cement pair',
       score: 79,
       members: ['Orion Cement', 'Polaris Cement'],
+      memberNames: ['Orion Cement', 'Polaris Cement'],
     },
   ],
 }
@@ -344,14 +369,16 @@ export const MOCK_NEGOTIATION_RESULT: NegotiationSimResult = {
   transcript: SCRIPTED_TRANSCRIPT.map((l) => l.text).join(' '),
   contradictions: [
     {
-      claim: '30 days',
+      claim: '30-day payment term',
       actual_clause: {
-        clause_id: 'cl-4-2',
-        section: '4.2',
-        text: 'The Vendor shall deliver all ordered goods within fifteen (15) calendar days of purchase order issuance.',
+        // Real BuildCorp clause 5.1 id (data/sample_contracts + seed_database.py)
+        // -- so "View Clause" navigates to the actual clause even in mock mode.
+        clause_id: '40000000-0000-0000-0001-000000000003',
+        section: '5.1',
+        text: "Payment terms shall be Net-60 from date of invoice submission. Late payment shall not accrue interest. The Client reserves the right to withhold up to 20% of any invoice amount pending final quality verification.",
       },
       explanation:
-        'Vendor claims a 30-day delivery window but Clause 4.2 specifies 15 calendar days.',
+        'Vendor claims 30-day payment terms, but Clause 5.1 specifies Net-60 from date of invoice submission.',
       severity: 'high',
     },
   ],

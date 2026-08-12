@@ -19,10 +19,11 @@ its own name. Whoever eventually builds T-115's real async orchestration
 should treat "scored" (and "error") as the pipeline's terminal states.
 """
 
+import asyncio
 import logging
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.database import async_session
 from app.engines.risk_engine import (
@@ -42,6 +43,47 @@ from app.utils.pdf_extractor import PDFExtractionError, extract_text
 
 logger = logging.getLogger(__name__)
 
+# Generous but bounded: native extraction is fast, and even an all-OCR
+# 40+ page document (real case -- ConcreteWorks in data/sample_contracts)
+# shouldn't approach this. extract_text() is synchronous PyMuPDF/Tesseract
+# work; run_extraction awaits it via asyncio.to_thread so it can't block
+# this process's single event loop (and every other in-flight request)
+# for however long OCR takes, and wait_for gives it a hard ceiling instead
+# of the unbounded hang a pathological upload could otherwise cause.
+EXTRACTION_TIMEOUT_SECONDS = 180
+
+
+NON_TERMINAL_STATUSES = (
+    ContractStatus.extracting,
+    ContractStatus.segmenting,
+    ContractStatus.scoring,
+)
+
+
+async def reconcile_orphaned_contracts() -> None:
+    """Call once from app startup. A contract's pipeline runs as a chain of
+    FastAPI BackgroundTasks with no persistence of its own -- if the process
+    restarts (deploy, crash, manual kill) while one is mid-flight, nothing
+    is left running to ever finish it or hit its own timeout, and it stays
+    stuck at whatever non-terminal status it was in forever. Every contract
+    still non-terminal at the moment this process starts is, by definition,
+    orphaned from a previous process -- there is no in-flight task in *this*
+    process that could still complete it -- so marking them all `error`
+    immediately is always correct, not a heuristic.
+    """
+    async with async_session() as db:
+        result = await db.execute(
+            update(Contract)
+            .where(Contract.status.in_(NON_TERMINAL_STATUSES))
+            .values(status=ContractStatus.error)
+        )
+        await db.commit()
+        if result.rowcount:
+            logger.warning(
+                f"reconcile_orphaned_contracts: marked {result.rowcount} contract(s) "
+                f"error (orphaned by a previous process's restart)"
+            )
+
 
 async def run_extraction(contract_id: uuid.UUID) -> None:
     async with async_session() as db:
@@ -56,11 +98,39 @@ async def run_extraction(contract_id: uuid.UUID) -> None:
         await db.commit()
 
         try:
-            result = extract_text(contract.file_path)
+            result = await asyncio.wait_for(
+                asyncio.to_thread(extract_text, contract.file_path),
+                timeout=EXTRACTION_TIMEOUT_SECONDS,
+            )
         except PDFExtractionError as exc:
             contract.status = ContractStatus.error
             await db.commit()
             logger.warning(f"run_extraction: contract_id={contract_id} failed reason={exc}")
+            return
+        except asyncio.TimeoutError:
+            contract.status = ContractStatus.error
+            await db.commit()
+            logger.warning(
+                f"run_extraction: contract_id={contract_id} failed reason=timeout "
+                f"(native+OCR extraction exceeded {EXTRACTION_TIMEOUT_SECONDS}s)"
+            )
+            return
+        except Exception as exc:
+            # extract_text() calls pytesseract for any scanned/image page,
+            # and pytesseract has its own exception types (e.g. missing the
+            # tesseract binary itself) that are neither PDFExtractionError
+            # nor a timeout -- those used to propagate straight out of this
+            # background task uncaught, which FastAPI's BackgroundTasks
+            # runner just logs and discards, leaving contract.status stuck
+            # at "extracting" forever with nothing left running to ever
+            # notice or recover it. Every other stage in this file already
+            # has a catch-all for exactly this reason; this one didn't.
+            contract.status = ContractStatus.error
+            await db.commit()
+            logger.error(
+                f"run_extraction: contract_id={contract_id} failed reason=unexpected_error "
+                f"{type(exc).__name__}: {exc}"
+            )
             return
 
         contract.raw_text_ref = result.text
@@ -82,8 +152,17 @@ async def run_segmentation(contract_id: uuid.UUID) -> None:
             logger.warning(f"run_segmentation: contract_id={contract_id} not found, skipping")
             return
         if not contract.raw_text_ref:
+            # Not reachable via the normal auto-chain today (run_extraction
+            # already turns an empty-text result into ContractStatus.error
+            # before ever calling this), but if it ever is reached, leaving
+            # status at whatever it already was (never "segmenting") would
+            # be the same silent-stuck-forever bug as the one just fixed
+            # below in run_risk_scoring -- mark it explicitly instead.
+            contract.status = ContractStatus.error
+            await db.commit()
             logger.warning(
-                f"run_segmentation: contract_id={contract_id} has no extracted text, skipping"
+                f"run_segmentation: contract_id={contract_id} has no extracted text, "
+                f"marking error"
             )
             return
 
@@ -128,8 +207,20 @@ async def run_risk_scoring(contract_id: uuid.UUID) -> None:
             await db.execute(select(Clause).where(Clause.contract_id == contract_id))
         ).scalars().all()
         if not clauses:
+            # A document with no clause-like structure at all (segmentation
+            # found nothing, regex or LLM fallback) previously left
+            # contract.status stuck at "segmenting" forever right here --
+            # this function returned without ever advancing it, and nothing
+            # later in the chain runs to fix that since there's nothing to
+            # score. Terminal "error" status lets the frontend show its
+            # already-correct "analysis failed" state instead of polling a
+            # contract that will never finish.
+            contract.status = ContractStatus.error
+            await db.commit()
             logger.warning(
-                f"run_risk_scoring: contract_id={contract_id} has no clauses, skipping"
+                f"run_risk_scoring: contract_id={contract_id} has no clauses "
+                f"(document may not be a contract, or has no recognizable "
+                f"clause structure) -- marking error"
             )
             return
 

@@ -32,15 +32,29 @@ export async function queryVoice(
   const token = localStorage.getItem('meridian_token')
   const baseURL = apiClient.defaults.baseURL || '/api/v1'
   
-  const res = await fetch(`${baseURL}/voice/query`, {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: form,
-  })
-  
-  if (!res.ok) {
-    throw new Error('Voice query failed')
+  let res: Response
+  try {
+    res = await fetch(`${baseURL}/voice/query`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    })
+  } catch {
+    // The browser's own "Failed to fetch" TypeError -- the request never
+    // even reached the server (backend down, wrong port, network drop).
+    // That raw message means nothing to anyone who isn't reading source,
+    // so say what's actually true instead.
+    throw new Error("Couldn't reach the Meridian backend. Is the server running?")
   }
-  
+
+  if (!res.ok) {
+    // Preserve whatever the backend actually said (e.g. "No speech detected
+    // in audio", or an FFmpeg/decode failure) instead of a generic message
+    // -- a silently-swallowed error here is exactly what made past voice
+    // failures look like the mic doing "nothing" with zero feedback.
+    const detail = await res.json().catch(() => null)
+    throw new Error(detail?.detail ?? `Voice query failed (${res.status})`)
+  }
+
   return res.json()
 }

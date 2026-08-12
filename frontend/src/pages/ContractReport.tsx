@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { FileText } from 'lucide-react'
+import { FileText, Download } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { getContractReport } from '@/api/contracts'
 import type { ContractReportData } from '@/api/types'
 import { CATEGORY_LABELS } from '@/lib/constants'
+import { generateReportPdf } from '@/lib/generateReportPdf'
 import { tierColorVar } from '@/lib/utils'
 
 export default function ContractReport() {
@@ -45,8 +46,17 @@ export default function ContractReport() {
   useEffect(() => {
     const target = searchParams.get('highlight')
     if (!target || !report) return
-    setSelectedId(target)
-    setPulseId(target)
+    // `highlight` is usually a human section number now ("2.1") rather than
+    // a raw clause UUID (see lib/clauseLookup.ts) -- ClauseList/DocumentViewer
+    // key off the actual clause_id though, so resolve whichever form the
+    // param is in back to the real id. Falls back to `target` itself so an
+    // old-style UUID link (or a failed lookup) still highlights correctly.
+    const clause = report.clauses.find(
+      (c) => c.section_number === target || c.clause_id === target
+    )
+    const resolvedId = clause ? clause.clause_id : target
+    setSelectedId(resolvedId)
+    setPulseId(resolvedId)
     const t = setTimeout(() => setPulseId(null), 2500)
     return () => clearTimeout(t)
   }, [searchParams, report])
@@ -58,10 +68,18 @@ export default function ContractReport() {
         title="Contract Risk Report"
         description={report ? report.filename : 'Loading contract…'}
         actions={
-          <Button variant="secondary" onClick={() => navigate('/upload')}>
-            <FileText size={14} />
-            New Contract
-          </Button>
+          <div className="flex items-center gap-3">
+            {report && (
+              <Button variant="secondary" onClick={() => generateReportPdf(report)}>
+                <Download size={14} />
+                Download Report
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => navigate('/upload')}>
+              <FileText size={14} />
+              New Contract
+            </Button>
+          </div>
         }
       />
 
@@ -120,8 +138,10 @@ export default function ContractReport() {
                           }}
                           className="mono whitespace-nowrap rounded bg-accent-blue/10 px-2 py-1 text-[11px] text-accent-blue hover:bg-accent-blue/20"
                         >
-                          clause{' '}
-                          {driver.clause_id.split('-').slice(1).join('.')}
+                          {driver.section_number
+                            ? `Clause ${driver.section_number}`
+                            : 'View clause'}{' '}
+                          →
                         </button>
                       </div>
                     ))}

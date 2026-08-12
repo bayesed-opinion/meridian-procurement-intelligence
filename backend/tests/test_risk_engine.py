@@ -8,12 +8,13 @@ from app.models.clause import RiskTier
 @dataclass
 class _FakeClause:
     """Lightweight stand-in for a Clause row -- rollup logic only touches
-    id/category/risk_tier/explanation, so a real DB-backed model isn't
-    needed for these pure-function tests."""
+    id/category/risk_tier/explanation/section_number, so a real DB-backed
+    model isn't needed for these pure-function tests."""
     risk_tier: RiskTier
     category: str = "liability"
     explanation: str = "test explanation"
     id: uuid.UUID = field(default_factory=uuid.uuid4)
+    section_number: str = "1.1"
 
 
 def make_clause(risk_tier: str, category: str = "liability", explanation: str = "test explanation"):

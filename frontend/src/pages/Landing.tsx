@@ -141,9 +141,17 @@ function GridTrailCanvas() {
   }, [theme])
 
   return (
+    // fixed, not absolute: the canvas's drawing buffer is sized to
+    // window.innerWidth/innerHeight (viewport), and pointer tracking below
+    // uses clientX/clientY (also viewport-relative) with no scroll-offset
+    // correction. With `absolute` (page-relative positioning) those two
+    // coordinate spaces only agree at scrollY=0 -- scroll down at all (this
+    // page has content below the fold) and the tile glow drifts away from
+    // the actual cursor. `fixed` keeps both viewport-relative, so they
+    // always agree regardless of scroll position.
     <canvas
       ref={canvasRef}
-      className="absolute inset-0 z-0 h-full w-full pointer-events-none"
+      className="fixed inset-0 z-0 h-full w-full pointer-events-none"
     />
   )
 }
@@ -176,9 +184,46 @@ function Reveal({ children, delay = 0, width = "100%" }: { children: React.React
   )
 }
 
+// Reveal (above) gates its animation behind useInView -- correct for the
+// feature cards further down, which genuinely start below the fold, but
+// wrong for the hero title/subtitle/buttons: those are always already in
+// the viewport at load, so the "entering the viewport" transition
+// useInView listens for may never fire, leaving them stuck at Reveal's
+// hidden state (invisible, blurred, translated down) permanently -- this
+// is what was actually causing the hero to look shifted/misplaced.
+// HeroReveal plays the same fade/blur/slide-up animation unconditionally
+// on mount instead of waiting on visibility, which is reliable for
+// above-the-fold content regardless of viewport quirks.
+function HeroReveal({ children, delay = 0 }: { children: React.ReactNode, delay?: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 30, filter: "blur(6px)" }}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      transition={{ duration: 0.6, delay, type: "spring", bounce: 0.2 }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
 export default function Landing() {
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
+
+  // body has a global `overflow: hidden` (index.css) that the app shell
+  // relies on -- its own <main> scrolls internally instead, so the page
+  // itself is never meant to scroll. Landing isn't the app shell though:
+  // it's a plain page whose feature-card section is genuinely below the
+  // fold by design, and with body scroll disabled there was no way to
+  // reach it at all. Scoped to this page only (restored on unmount) so the
+  // dashboard/etc. keep their existing fixed-viewport layout unchanged.
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'auto'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [])
 
   return (
     <div className="relative min-h-screen w-full bg-[var(--bg-primary)] text-[var(--text-primary)] overflow-hidden font-sans selection:bg-cyan-500/30 transition-colors duration-300">
@@ -215,41 +260,41 @@ export default function Landing() {
         </div>
       </nav>
 
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-32 pb-24 flex flex-col items-center text-center">
-        
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-10 pb-24 flex flex-col items-center text-center">
+
         {/* Top Badge */}
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="mb-8 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-sm font-medium text-cyan-600 dark:text-cyan-300 shadow-[0_0_20px_rgba(6,182,212,0.15)] backdrop-blur-md"
+          className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-sm font-medium text-cyan-600 dark:text-cyan-300 shadow-[0_0_20px_rgba(6,182,212,0.15)] backdrop-blur-md"
         >
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-500 dark:bg-cyan-400 opacity-75"></span>
             <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-600 dark:bg-cyan-500"></span>
           </span>
-          Autonomous Governance v2.0 Live
+          Autonomous Governance v1.0 Live
         </motion.div>
 
         {/* Hero Typography */}
-        <Reveal delay={0.2}>
-          <h1 className="max-w-5xl text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-500 dark:from-white dark:via-slate-100 dark:to-slate-400 pb-2">
+        <HeroReveal delay={0.2}>
+          <h1 className="max-w-5xl text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-500 dark:from-white dark:via-slate-100 dark:to-slate-400 pb-2">
             Procurement Intelligence,
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 via-blue-600 to-purple-600 dark:from-cyan-400 dark:via-blue-500 dark:to-purple-500 pb-4 inline-block">
               Engineered for Speed.
             </span>
           </h1>
-        </Reveal>
+        </HeroReveal>
 
-        <Reveal delay={0.3}>
-          <p className="mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-[var(--text-secondary)] font-medium">
+        <HeroReveal delay={0.3}>
+          <p className="mt-5 max-w-2xl text-base md:text-lg leading-relaxed text-[var(--text-secondary)] font-medium">
             Meridian combines multi-tier LLM risk engines, real-time telemetry, and predictive ghost PO networks to secure your enterprise supply chain before you even sign.
           </p>
-        </Reveal>
+        </HeroReveal>
 
-        <Reveal delay={0.4}>
-          <div className="mt-10 flex flex-col sm:flex-row items-center gap-4">
+        <HeroReveal delay={0.4}>
+          <div className="mt-8 flex flex-col sm:flex-row items-center gap-4">
             <button
               onClick={() => navigate('/dashboard')}
               className="group relative inline-flex h-14 items-center justify-center overflow-hidden rounded-full bg-[var(--text-primary)] px-8 font-semibold text-[var(--bg-primary)] transition-all hover:scale-105 hover:opacity-90 shadow-lg"
@@ -264,7 +309,7 @@ export default function Landing() {
               Upload Contract
             </button>
           </div>
-        </Reveal>
+        </HeroReveal>
 
         {/* Feature Grid / Cards */}
         <div className="mt-32 grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl mx-auto text-left">

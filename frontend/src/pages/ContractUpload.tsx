@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
   UploadCloud,
   FileText,
@@ -15,10 +15,18 @@ import {
 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { uploadContract, getContractStatus } from '@/api/contracts'
+import { Card } from '@/components/ui/Card'
+import { uploadContract, getContractStatus, listContracts, cancelContract } from '@/api/contracts'
 import { usePolling } from '@/hooks/usePolling'
 import { cn } from '@/lib/utils'
-import type { ClauseProgressItem } from '@/api/types'
+import type { ClauseProgressItem, ContractSummary } from '@/api/types'
+
+const RISK_TIER_COLOR = (score: number | null) => {
+  if (score === null) return 'text-text-muted'
+  if (score >= 60) return 'text-accent-red'
+  if (score >= 30) return 'text-accent-amber'
+  return 'text-accent-green'
+}
 
 interface LogEntry {
   id: string
@@ -75,6 +83,13 @@ function getStageIndex(status?: string): number {
   }
 }
 
+const ACTIVE_UPLOAD_KEY = 'meridian_active_upload_id'
+// Elapsed time is wall-clock (a start timestamp), not a plain counter --
+// a counter is pure component state and silently resets to 0 every time
+// this page unmounts/remounts (navigate away and back), even though
+// contractId/stage now correctly resume via the URL + ACTIVE_UPLOAD_KEY.
+const ACTIVE_UPLOAD_STARTED_AT_KEY = 'meridian_active_upload_started_at'
+
 const SAMPLE_FILE_NAME = 'buildcorp_master_agreement_2026.pdf'
 const SAMPLE_PROJECT_ID = 'proj-demo'
 const SAMPLE_VENDOR_ID = 'v-buildcorp'
@@ -83,16 +98,76 @@ type Stage = 'idle' | 'uploading' | 'processing' | 'error'
 
 export default function ContractUpload() {
   const navigate = useNavigate()
-  const [stage, setStage] = useState<Stage>('idle')
+  // contractId in the URL (/upload/:contractId) is what makes an in-progress
+  // upload survive navigating away and back -- previously all of this lived
+  // only in useState, so switching pages unmounted the component and lost
+  // stage/contractId/logs entirely, even though the backend pipeline kept
+  // running. Landing here with a contractId already in the URL means resume,
+  // not start fresh.
+  const { contractId: urlContractId } = useParams<{ contractId: string }>()
+  const [stage, setStage] = useState<Stage>(urlContractId ? 'processing' : 'idle')
   const [drag, setDrag] = useState(false)
   const [fileName, setFileName] = useState('')
   const [fileSize, setFileSize] = useState<number>(0)
   const [errorMsg, setErrorMsg] = useState('')
-  const [contractId, setContractId] = useState<string | null>(null)
+  // There was previously no way to revisit a contract once you left its
+  // report page -- only ever fetched when idle, since that's the only
+  // state this list is shown in.
+  const [recentContracts, setRecentContracts] = useState<ContractSummary[] | null>(null)
+  const [contractId, setContractId] = useState<string | null>(urlContractId ?? null)
   const [logs, setLogs] = useState<LogEntry[]>([])
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => {
+    const startedAt = localStorage.getItem(ACTIVE_UPLOAD_STARTED_AT_KEY)
+    if (!startedAt) return 0
+    return Math.max(0, Math.floor((Date.now() - Number(startedAt)) / 1000))
+  })
+  const [cancelling, setCancelling] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const logsEndRef = useRef<HTMLDivElement>(null)
+
+  async function handleCancel() {
+    if (!contractId) return
+    setCancelling(true)
+    try {
+      await cancelContract(contractId)
+    } catch {
+      // Already terminal (finished or already cancelled) -- either way,
+      // there's nothing left to wait for, so proceed to the idle screen
+      // exactly as if the cancel had succeeded.
+    }
+    localStorage.removeItem(ACTIVE_UPLOAD_KEY)
+    localStorage.removeItem(ACTIVE_UPLOAD_STARTED_AT_KEY)
+    setCancelling(false)
+    navigate('/upload', { replace: true })
+    setStage('idle')
+    setContractId(null)
+  }
+
+  // Call when a genuinely new upload starts (not on resume) -- records the
+  // real start time so elapsed keeps counting correctly across remounts.
+  function startElapsedTimer() {
+    localStorage.setItem(ACTIVE_UPLOAD_STARTED_AT_KEY, Date.now().toString())
+    setElapsedSeconds(0)
+  }
+
+  // The sidebar's "Upload Contract" link always points to bare /upload (no
+  // id), so a user who navigates to another section and clicks it again --
+  // the exact reported bug -- never lands on /upload/:contractId at all.
+  // localStorage is the actual resume mechanism; the URL param above only
+  // covers direct/bookmarked links. Redirect once, immediately, before ever
+  // rendering the empty dropzone.
+  useEffect(() => {
+    if (urlContractId) return
+    const active = localStorage.getItem(ACTIVE_UPLOAD_KEY)
+    if (active) navigate(`/upload/${active}`, { replace: true })
+  }, [urlContractId, navigate])
+
+  useEffect(() => {
+    if (stage !== 'idle') return
+    listContracts()
+      .then(setRecentContracts)
+      .catch(() => setRecentContracts([]))
+  }, [stage])
 
   // Timer counter for real processing duration
   useEffect(() => {
@@ -108,6 +183,13 @@ export default function ContractUpload() {
     () => (contractId ? getContractStatus(contractId) : Promise.resolve(null)),
     { enabled: stage === 'processing' && !!contractId, intervalMs: 1800 }
   )
+
+  // Resuming from a URL contractId means fileName was never set locally --
+  // backfill it from the first status response instead of showing a blank
+  // "Analyzing """.
+  useEffect(() => {
+    if (status?.filename && !fileName) setFileName(status.filename)
+  }, [status?.filename, fileName])
 
   const stageIndex = getStageIndex(status?.status)
   const totalClauses = status?.progress?.total_clauses ?? 0
@@ -135,7 +217,14 @@ export default function ContractUpload() {
 
   // Generate real-time telemetry logs based on status polling changes
   const prevStatusRef = useRef<string | null>(null)
-  const prevScoredCountRef = useRef<number>(0)
+  // Which clauses have already been logged, by id -- not a count/index.
+  // scored_items isn't guaranteed to keep already-logged clauses at stable
+  // array positions as more clauses finish scoring out of section-number
+  // order (backend now sorts by natural document order, but scoring itself
+  // still completes in whatever order the risk engine processes clauses),
+  // so index-slicing here previously re-logged the same clause whenever a
+  // later-arriving clause sorted ahead of it.
+  const loggedClauseIdsRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     if (!status) return
@@ -155,10 +244,13 @@ export default function ContractUpload() {
       }
     }
 
-    // Clause scoring progress logs
-    if (scoredClauses > prevScoredCountRef.current && scoredItems.length > 0) {
-      const newlyScored = scoredItems.slice(prevScoredCountRef.current, scoredClauses)
+    // Clause scoring progress logs -- diff by clause id, not array index/count,
+    // so a clause is logged exactly once regardless of what order scoring
+    // actually completes in.
+    const newlyScored = scoredItems.filter((item) => !loggedClauseIdsRef.current.has(item.id))
+    if (newlyScored.length > 0) {
       newlyScored.forEach((item) => {
+        loggedClauseIdsRef.current.add(item.id)
         const sec = item.section_number ? `Section ${item.section_number}` : `Page ${item.page}`
         const cat = item.category ? `[${item.category.toUpperCase()}]` : ''
         const tier = item.risk_tier ? item.risk_tier.toUpperCase() : 'SCORED'
@@ -166,7 +258,6 @@ export default function ContractUpload() {
           item.risk_tier === 'high' ? 'warn' : item.risk_tier === 'medium' ? 'info' : 'success'
         addLog('AI_ENGINE', `Scored ${sec} ${cat} -> ${tier} RISK`, level)
       })
-      prevScoredCountRef.current = scoredClauses
     }
   }, [status, fileName, totalClauses, scoredClauses, scoredItems])
 
@@ -179,12 +270,16 @@ export default function ContractUpload() {
   useEffect(() => {
     if (!contractId) return
     if (status?.status === 'scored' || status?.status === 'completed') {
+      localStorage.removeItem(ACTIVE_UPLOAD_KEY)
+      localStorage.removeItem(ACTIVE_UPLOAD_STARTED_AT_KEY)
       const timer = setTimeout(() => {
         navigate(`/contracts/${contractId}`)
       }, 2400)
       return () => clearTimeout(timer)
     }
     if (status?.status === 'error') {
+      localStorage.removeItem(ACTIVE_UPLOAD_KEY)
+      localStorage.removeItem(ACTIVE_UPLOAD_STARTED_AT_KEY)
       setErrorMsg('Contract analysis failed. Please check the document format.')
       setStage('error')
     }
@@ -207,9 +302,9 @@ export default function ContractUpload() {
     setFileSize(file.size)
     setStage('uploading')
     setLogs([])
-    prevScoredCountRef.current = 0
+    loggedClauseIdsRef.current = new Set()
     prevStatusRef.current = null
-    setElapsedSeconds(0)
+    startElapsedTimer()
 
     try {
       addLog('SYSTEM', `Uploading ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`, 'process')
@@ -217,6 +312,8 @@ export default function ContractUpload() {
       setContractId(res.contract_id)
       setStage('processing')
       addLog('SYSTEM', `Uploaded. Assigned Pipeline Job ID: ${res.contract_id.slice(0, 8)}...`, 'info')
+      localStorage.setItem(ACTIVE_UPLOAD_KEY, res.contract_id)
+      navigate(`/upload/${res.contract_id}`, { replace: true })
     } catch {
       setErrorMsg('Upload failed. Please try again.')
       setStage('error')
@@ -225,24 +322,37 @@ export default function ContractUpload() {
 
   function useSample() {
     setFileName(SAMPLE_FILE_NAME)
-    setFileSize(142 * 1024)
     setErrorMsg('')
     setStage('uploading')
     setLogs([])
-    prevScoredCountRef.current = 0
+    loggedClauseIdsRef.current = new Set()
     prevStatusRef.current = null
-    setElapsedSeconds(0)
+    startElapsedTimer()
 
     addLog('SYSTEM', `Loading sample contract "${SAMPLE_FILE_NAME}"...`, 'process')
-    uploadContract(
-      new File(['%PDF-1.4\n'], SAMPLE_FILE_NAME, { type: 'application/pdf' }),
-      SAMPLE_PROJECT_ID,
-      SAMPLE_VENDOR_ID
-    )
+    // Was previously `new File(['%PDF-1.4\n'], ...)` -- a fabricated
+    // "PDF" that's just that literal 9-byte string, not a real document.
+    // PyMuPDF can't open it, so every sample-contract run failed
+    // extraction immediately. Fetching the real generated sample PDF
+    // (frontend/public/, copied from data/sample_contracts/) and
+    // uploading its actual bytes runs it through the exact same path a
+    // real user upload takes.
+    fetch(`/${SAMPLE_FILE_NAME}`)
+      .then((r) => {
+        if (!r.ok) throw new Error('sample fetch failed')
+        return r.blob()
+      })
+      .then((blob) => {
+        setFileSize(blob.size)
+        const file = new File([blob], SAMPLE_FILE_NAME, { type: 'application/pdf' })
+        return uploadContract(file, SAMPLE_PROJECT_ID, SAMPLE_VENDOR_ID)
+      })
       .then((res) => {
         setContractId(res.contract_id)
         setStage('processing')
         addLog('SYSTEM', `Assigned Pipeline Job ID: ${res.contract_id.slice(0, 8)}...`, 'info')
+        localStorage.setItem(ACTIVE_UPLOAD_KEY, res.contract_id)
+        navigate(`/upload/${res.contract_id}`, { replace: true })
       })
       .catch(() => {
         setErrorMsg('Sample upload failed. Please try again.')
@@ -271,7 +381,7 @@ export default function ContractUpload() {
     return (
       <div className="space-y-6 pb-12 animate-fade-in">
         <PageHeader
-          eyebrow="Pre-Signature Risk Intelligence"
+          eyebrow="Pre-signature · Mode 1"
           title="Live Pipeline Telemetry"
           description={`Analyzing "${fileName}"${fileSize ? ` (${(fileSize / 1024).toFixed(1)} KB)` : ''} through Meridian's deep contract extraction & multi-tier risk engine.`}
           actions={
@@ -288,7 +398,11 @@ export default function ContractUpload() {
                 >
                   View Full Report <ArrowRight size={15} />
                 </Button>
-              ) : null}
+              ) : (
+                <Button variant="secondary" onClick={handleCancel} disabled={cancelling}>
+                  {cancelling ? 'Cancelling…' : 'Cancel'}
+                </Button>
+              )}
             </div>
           }
         />
@@ -499,7 +613,7 @@ export default function ContractUpload() {
   return (
     <div className="space-y-6 animate-fade-in">
       <PageHeader
-        eyebrow="Pre-Signature Analysis · Mode 1"
+        eyebrow="Pre-signature · Mode 1"
         title="Upload Contract"
         description="Upload a supplier agreement, sub-contract, or master framework to extract clauses, score hidden liabilities, and surface negotiation leverage points."
       />
@@ -580,6 +694,71 @@ export default function ContractUpload() {
           Powered by PyMuPDF + Gemini 2.5 Flash + pgvector
         </div>
       </div>
+
+      {recentContracts && recentContracts.length > 0 && (
+        <div className="space-y-3 pt-4">
+          <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            Recent Contracts
+          </h3>
+          <Card className="divide-y divide-[var(--border)] overflow-hidden p-0">
+            {recentContracts.map((c) => {
+              // A failed contract has no report to show -- /contracts/{id}
+              // would just render broken/empty data, which is what made
+              // clicking it feel pointless. Only a real destination
+              // (a finished report, or a pipeline still worth watching)
+              // should be clickable; a failed row is informational only.
+              const isFailed = c.status === 'error'
+              const content = (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium text-[var(--text-primary)]">
+                      {c.filename}
+                    </div>
+                    <div className="mono mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                      {c.vendor_name ?? 'Unknown vendor'} &middot;{' '}
+                      {new Date(c.uploaded_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+                    </div>
+                  </div>
+                  {c.status === 'scored' ? (
+                    <span className={cn('mono text-sm font-bold', RISK_TIER_COLOR(c.overall_risk_score))}>
+                      {c.overall_risk_score?.toFixed(0)}/100
+                    </span>
+                  ) : isFailed ? (
+                    <span className="mono rounded-full bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-400">
+                      Failed
+                    </span>
+                  ) : (
+                    <span className="mono rounded-full bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-400">
+                      In progress
+                    </span>
+                  )}
+                </>
+              )
+              if (isFailed) {
+                return (
+                  <div
+                    key={c.contract_id}
+                    className="flex w-full cursor-default items-center justify-between gap-4 px-5 py-3.5 opacity-70"
+                  >
+                    {content}
+                  </div>
+                )
+              }
+              return (
+                <button
+                  key={c.contract_id}
+                  onClick={() =>
+                    navigate(c.status === 'scored' ? `/contracts/${c.contract_id}` : `/upload/${c.contract_id}`)
+                  }
+                  className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[var(--bg-surface)]"
+                >
+                  {content}
+                </button>
+              )
+            })}
+          </Card>
+        </div>
+      )}
     </div>
   )
 }

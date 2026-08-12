@@ -25,9 +25,18 @@ export function CounterfactualSlider({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          Counterfactual — adjust {vendorName}&rsquo;s scores
-        </CardTitle>
+        <div>
+          <CardTitle>
+            Counterfactual — adjust {vendorName}&rsquo;s scores
+          </CardTitle>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-text-muted">
+            {vendorName} is the current top-ranked vendor. Drag a criterion down to
+            test how much its score would have to drop before the runner-up would
+            outrank it instead — the radar chart above and the result below update
+            live as you move each slider. This doesn&rsquo;t change any real score,
+            it&rsquo;s a &ldquo;what would it take&rdquo; simulation only.
+          </p>
+        </div>
         <Button variant="ghost" onClick={onReset} disabled={!dirty}>
           <RotateCcw size={13} />
           Reset

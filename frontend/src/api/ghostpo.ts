@@ -9,11 +9,11 @@ export async function getWatchlist(): Promise<WatchlistItem[]> {
 }
 
 export async function analyzeGhostPO(
-  projectId: string
+  projectId?: string
 ): Promise<WatchlistItem[]> {
   if (USE_MOCK) return mockDelay(MOCK_WATCHLIST, 800)
   const { data } = await apiClient.post('/ghostpo/analyze', {
-    project_id: projectId,
+    project_id: projectId ?? null,
   })
   return data.watchlist
 }

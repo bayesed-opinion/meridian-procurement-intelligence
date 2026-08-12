@@ -20,6 +20,7 @@ filtered on at the DB row level today. Worth a schema follow-up with
 Hiruthik if the frontend wants to filter/sort by it later.
 """
 
+import asyncio
 import json
 import uuid
 from dataclasses import dataclass, field
@@ -184,10 +185,21 @@ async def score_vendor(vendor_id: uuid.UUID, tender_id: uuid.UUID,
 
     result = VendorScoreResult(vendor_id=vendor_id, tender_id=tender_id, vendor_name=vendor.name)
 
-    for criterion in LLM_CRITERIA:
-        result.criteria.append(
-            await _grade_criterion(vendor.name, criterion, vendor_history, flagged_clauses)
+    # The 4 LLM-graded criteria are independent Gemini calls that never touch
+    # `db` (see _grade_criterion / _build_data_block -- both take already-
+    # loaded vendor_history/flagged_clauses as plain arguments). Running them
+    # concurrently instead of sequentially cuts this function's wall time
+    # roughly 4x with no risk to the AsyncSession, since nothing here shares
+    # it across the concurrent calls. Vendors themselves stay sequential in
+    # compare_vendors() below -- score_vendor DOES touch `db`, and an
+    # AsyncSession is not safe for concurrent use across coroutines.
+    criterion_scores = await asyncio.gather(
+        *(
+            _grade_criterion(vendor.name, criterion, vendor_history, flagged_clauses)
+            for criterion in LLM_CRITERIA
         )
+    )
+    result.criteria.extend(criterion_scores)
 
     local_score, local_reasoning = compute_local_preference(vendor)
     result.criteria.append(CriterionScore("local_preference", local_score, local_reasoning,

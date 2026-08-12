@@ -54,7 +54,11 @@ from app.voice.tts import synthesize_speech
 
 CACHE_KEY = "dashboard_summary"
 CACHE_TYPE = "dashboard"
-CACHE_TTL = timedelta(days=1)
+# 24h was too long for demo/QA use -- testers reopening the app minutes
+# apart got byte-identical briefings and assumed it was frozen/broken.
+# 30 min still bounds Gemini+TTS cost but regenerates within a normal
+# testing session.
+CACHE_TTL = timedelta(minutes=30)
 
 # "Watchlist" = flagged, not just "has any score at all" -- the engine
 # scores every PO project-wide (see ghostpo_engine.py), so without a

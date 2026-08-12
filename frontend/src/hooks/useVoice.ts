@@ -22,11 +22,13 @@ export function useVoice({
 }: UseVoiceOptions) {
   const [state, setState] = useState<VoiceState>('idle')
   const [result, setResult] = useState<VoiceQueryResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const audio = useAudio()
 
   async function startListening() {
+    setError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const recorder = new MediaRecorder(stream)
@@ -40,6 +42,10 @@ export function useVoice({
       recorderRef.current = recorder
       setState('listening')
     } catch {
+      // Almost always a denied/unavailable mic permission -- the one place
+      // in this hook where the browser itself, not our backend, is the
+      // source of the failure, so the message has to be generic.
+      setError("Couldn't access your microphone. Check the browser's permission prompt.")
       setState('idle')
     }
   }
@@ -66,7 +72,12 @@ export function useVoice({
         const estMs = Math.max(1200, res.response_text.split(' ').length * 220)
         setTimeout(() => setState('idle'), estMs)
       }
-    } catch {
+    } catch (e) {
+      // A silent revert to idle here is indistinguishable from the mic
+      // doing nothing at all -- surfacing the real backend/network error
+      // (e.g. "No speech detected", an audio-decode failure) is what turns
+      // "nothing happened" into an actionable message.
+      setError(e instanceof Error ? e.message : 'Voice query failed.')
       setState('idle')
     }
   }
@@ -82,5 +93,5 @@ export function useVoice({
     else if (state === 'speaking') interrupt()
   }
 
-  return { state, result, toggle }
+  return { state, result, error, toggle }
 }

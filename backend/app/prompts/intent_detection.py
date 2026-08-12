@@ -23,7 +23,15 @@ INTENTS: tuple[str, ...] = (
     "compare_vendors",
     "explain_clause",
     "what_needs_attention",
+    "chitchat",
 )
+# chitchat added because every other intent is a real procurement question --
+# a greeting or off-topic remark had nowhere to go, so it was being forced
+# into whichever procurement intent the classifier found least-wrong for
+# the current screen (usually what_needs_attention, since that one accepts
+# vague input with no named entity). That meant "hi, how are you" on the
+# dashboard always got answered with a Ghost PO risk briefing -- correct
+# per the old 5-intent contract, but not what anyone would call working.
 # Underscore, not the hyphenated spelling docs/10_prompt_library.md uses in
 # places -- normalized to match this codebase's own convention elsewhere
 # (signal_type values like "amount_overage", "late_submission" are all
@@ -58,6 +66,17 @@ by name/number/reference
 without naming a specific item -- this INCLUDES "which POs/vendors are \
 risky" style questions, because that's asking for a prioritized list \
 across many items, not one contract's clauses
+- chitchat: ONLY when the ENTIRE transcript has no actual request in it at \
+all -- a bare greeting, thanks, or farewell and nothing else ("hi", "how \
+are you", "hello", "thanks"). The moment the transcript contains ANY real \
+ask -- even one word of it, even wrapped in a greeting, even vaguely \
+phrased ("give me something", "what's going on", "tell me about today's \
+briefing") -- it is NOT chitchat, classify it by that ask instead. A \
+transcript that opens with "hi"/"hey"/"bro" is not automatically chitchat: \
+read past the greeting for a real request before deciding. When in doubt \
+between chitchat and what_needs_attention, prefer what_needs_attention -- \
+that intent is built to handle vague open-ended asks, so it's the safer \
+default whenever there's ANY hint of an actual question, not just a greeting.
 
 The word "risky" alone does not mean find_risk -- what matters is WHAT is \
 risky. "Which clauses are risky" (context_type=contract) is find_risk.
@@ -138,6 +157,34 @@ FEW_SHOT_EXAMPLES: dict[str, list[FewShotExample]] = {
          "output": {"intent": "what_needs_attention",
                      "entities": {"clause_reference": None, "vendor_reference": None},
                      "confidence": "high"}},
+        # A greeting wrapped around a real ask -- the greeting is noise, the
+        # ask ("tell me about today's briefing" / "give me something") is
+        # what_needs_attention. These are real transcripts that were
+        # misclassified as chitchat before this instruction existed.
+        {"context_type": "dashboard",
+         "transcript": "Hello my dear and tell me about today's briefings.",
+         "output": {"intent": "what_needs_attention",
+                     "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "medium"}},
+        {"context_type": "dashboard",
+         "transcript": "Bro, can you give me some information on whatever it is you have? Like, give me something.",
+         "output": {"intent": "what_needs_attention",
+                     "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "low"}},
+    ],
+    "chitchat": [
+        {"context_type": "dashboard", "transcript": "Hi, how are you doing today?",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "high"}},
+        {"context_type": "ghostpo", "transcript": "Hello, can you hear me?",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "high"}},
+        {"context_type": "contract", "transcript": "Thanks, that's helpful",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "medium"}},
+        {"context_type": "vendor", "transcript": "What can you help me with?",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "medium"}},
     ],
 }
 
