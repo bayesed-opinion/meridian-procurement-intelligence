@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, ChevronRight, AlertTriangle, Radar } from 'lucide-react'
+import { ChevronDown, ChevronRight, AlertTriangle, Radar, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Table, Th, Td, Tr } from '@/components/ui/Table'
@@ -8,9 +8,25 @@ import { RiskBar } from '@/components/ui/RiskBar'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { getWatchlist, getInvoicesForPO } from '@/api/ghostpo'
+import { getWatchlist, getInvoicesForPO, analyzeGhostPO } from '@/api/ghostpo'
 import type { WatchlistItem, Invoice } from '@/api/types'
-import { formatCurrency } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
+import { resolveHighlightRoute } from '@/lib/clauseLookup'
+
+// PurchaseOrder.category is a plain supply-category string ("structural",
+// "steel_supply", ...) -- not the same taxonomy as CATEGORY_LABELS (that's
+// contract clause categories like "liability"/"payment"), so this is its
+// own small humanizer rather than reusing that map.
+function humanizeCategory(category: string): string {
+  return category.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+// order_date is a plain date (no time component) -- lib/utils.ts's own
+// formatDate() always renders a time alongside it, which reads as a
+// meaningless "12:00 AM" for a date-only value, so this stays separate.
+function formatOrderDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString('en-IN', { dateStyle: 'medium' })
+}
 
 export default function GhostPOWatchlist() {
   const navigate = useNavigate()
@@ -18,6 +34,7 @@ export default function GhostPOWatchlist() {
   const [error, setError] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [invoiceDrawer, setInvoiceDrawer] = useState<Invoice[] | null>(null)
+  const [recomputing, setRecomputing] = useState(false)
 
   function load() {
     setError(false)
@@ -31,18 +48,60 @@ export default function GhostPOWatchlist() {
 
   useEffect(load, [])
 
+  // Every score here is a live rule-weighted calculation over real vendor
+  // history, invoice reconciliation, and contract risk signals (see
+  // ghostpo_engine.py) -- it's not random or hardcoded. It only looks
+  // "static" because nothing in the seed data changes on its own between
+  // page visits. This button actually re-runs that computation (and
+  // re-reconciles invoices first) so a fresh "last computed" timestamp is
+  // visible proof it did something, not just a spinner.
+  async function recompute() {
+    setRecomputing(true)
+    setError(false)
+    try {
+      const data = await analyzeGhostPO()
+      setWatchlist(data.sort((a, b) => b.risk_score - a.risk_score))
+    } catch {
+      setError(true)
+    } finally {
+      setRecomputing(false)
+    }
+  }
+
   async function openInvoiceDrawer(poId: string) {
     const invoices = await getInvoicesForPO(poId)
     setInvoiceDrawer(invoices)
   }
+
+  const lastComputedAt = watchlist?.reduce<string | null>((latest, item) => {
+    if (!item.computed_at) return latest
+    if (!latest || item.computed_at > latest) return item.computed_at
+    return latest
+  }, null)
 
   return (
     <div>
       <PageHeader
         eyebrow="Continuous · Mode 2"
         title="Ghost PO Watchlist"
-        description="Open purchase orders ranked by predicted risk of dispute, delay, or overbilling. Expand a row to see driving signals."
+        description="Open purchase orders ranked by predicted risk of dispute, delay, or overbilling — scored from vendor delivery/dispute history, invoice reconciliation, and linked contract clauses. Expand a row to see the driving signals behind each score."
+        actions={
+          <button
+            onClick={recompute}
+            disabled={recomputing}
+            className="mono flex items-center gap-1.5 rounded-lg border border-border bg-bg-elevated px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary disabled:opacity-60"
+          >
+            <RefreshCw size={13} className={recomputing ? 'animate-spin' : ''} />
+            {recomputing ? 'Recomputing…' : 'Recompute now'}
+          </button>
+        }
       />
+
+      {lastComputedAt && (
+        <div className="mono mb-3 -mt-3 text-[11px] text-text-muted">
+          Last computed {formatDate(lastComputedAt)}
+        </div>
+      )}
 
       {error && (
         <ErrorState message="Couldn't load the watchlist." onRetry={load} />
@@ -95,6 +154,17 @@ export default function GhostPOWatchlist() {
                       <div className="font-medium text-[var(--text-primary)]">
                         {po.vendor_name}
                       </div>
+                      {/* Vendors legitimately have several real POs (BuildCorp
+                          alone has 5 in the seed data) -- without this, rows
+                          just repeat the same vendor name with different
+                          numbers and read as duplicates. */}
+                      {(po.category || po.order_date) && (
+                        <div className="mono text-[10.5px] text-text-muted">
+                          {po.category && humanizeCategory(po.category)}
+                          {po.category && po.order_date && ' · '}
+                          {po.order_date && `ordered ${formatOrderDate(po.order_date)}`}
+                        </div>
+                      )}
                     </Td>
                     <Td className="mono">{formatCurrency(po.po_value)}</Td>
                     <Td>
@@ -131,10 +201,12 @@ export default function GhostPOWatchlist() {
                                   </span>
                                   {signal.clause_id && (
                                     <button
-                                      onClick={(e) => {
+                                      onClick={async (e) => {
                                         e.stopPropagation()
                                         navigate(
-                                          `/contracts/${po.contract_id || '20000000-0000-0000-0000-000000000001'}?highlight=${signal.clause_id}`
+                                          await resolveHighlightRoute(
+                                            `/contracts/${po.contract_id || '20000000-0000-0000-0000-000000000001'}?highlight=${signal.clause_id}`
+                                          )
                                         )
                                       }}
                                       className="mono rounded bg-accent-blue/10 px-1.5 py-0.5 text-[10.5px] text-accent-blue hover:bg-accent-blue/20"

@@ -177,6 +177,7 @@ def get_top_drivers(clauses: list, n: int = 3) -> list[dict]:
             "category": c.category,
             "risk_tier": c.risk_tier.value,
             "summary": c.explanation,
+            "section_number": c.section_number,
         }
         for c in ranked[:n]
     ]

@@ -23,7 +23,15 @@ INTENTS: tuple[str, ...] = (
     "compare_vendors",
     "explain_clause",
     "what_needs_attention",
+    "chitchat",
 )
+# chitchat added because every other intent is a real procurement question --
+# a greeting or off-topic remark had nowhere to go, so it was being forced
+# into whichever procurement intent the classifier found least-wrong for
+# the current screen (usually what_needs_attention, since that one accepts
+# vague input with no named entity). That meant "hi, how are you" on the
+# dashboard always got answered with a Ghost PO risk briefing -- correct
+# per the old 5-intent contract, but not what anyone would call working.
 # Underscore, not the hyphenated spelling docs/10_prompt_library.md uses in
 # places -- normalized to match this codebase's own convention elsewhere
 # (signal_type values like "amount_overage", "late_submission" are all
@@ -58,6 +66,12 @@ by name/number/reference
 without naming a specific item -- this INCLUDES "which POs/vendors are \
 risky" style questions, because that's asking for a prioritized list \
 across many items, not one contract's clauses
+- chitchat: a greeting, small talk, thanks, or literally anything that \
+isn't actually asking about a contract, clause, PO, or vendor -- "hi", \
+"how are you", "hello", "what can you do", "thanks" all belong here. \
+Check this FIRST: if the transcript isn't a real procurement question at \
+all, it's chitchat regardless of context_type, even though every other \
+intent below is always technically pickable for vague input.
 
 The word "risky" alone does not mean find_risk -- what matters is WHAT is \
 risky. "Which clauses are risky" (context_type=contract) is find_risk.
@@ -138,6 +152,20 @@ FEW_SHOT_EXAMPLES: dict[str, list[FewShotExample]] = {
          "output": {"intent": "what_needs_attention",
                      "entities": {"clause_reference": None, "vendor_reference": None},
                      "confidence": "high"}},
+    ],
+    "chitchat": [
+        {"context_type": "dashboard", "transcript": "Hi, how are you doing today?",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "high"}},
+        {"context_type": "ghostpo", "transcript": "Hello, can you hear me?",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "high"}},
+        {"context_type": "contract", "transcript": "Thanks, that's helpful",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "medium"}},
+        {"context_type": "vendor", "transcript": "What can you help me with?",
+         "output": {"intent": "chitchat", "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "medium"}},
     ],
 }
 

@@ -39,8 +39,13 @@ export async function queryVoice(
   })
   
   if (!res.ok) {
-    throw new Error('Voice query failed')
+    // Preserve whatever the backend actually said (e.g. "No speech detected
+    // in audio", or an FFmpeg/decode failure) instead of a generic message
+    // -- a silently-swallowed error here is exactly what made past voice
+    // failures look like the mic doing "nothing" with zero feedback.
+    const detail = await res.json().catch(() => null)
+    throw new Error(detail?.detail ?? `Voice query failed (${res.status})`)
   }
-  
+
   return res.json()
 }

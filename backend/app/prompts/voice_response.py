@@ -187,3 +187,20 @@ def validate_response(data: dict) -> None:
         raise InvalidVoiceResponseOutput(
             f"[cite:id] markers in text {marker_ids} don't match cited_entity_ids {listed_ids}"
         )
+
+
+def strip_citation_markers(text: str) -> str:
+    """[cite:id] markers are structural metadata for cross-checking against
+    cited_entity_ids (see validate_response above) -- they were never meant
+    to be spoken or displayed literally. T-213 (the mic UI) never finished
+    building marker-aware highlighting, so until it does, this is the only
+    form of the text that should reach TTS or the frontend: call this
+    AFTER validate_response has confirmed the markers are well-formed and
+    match cited_entity_ids, never before (validation needs the raw markers)."""
+    stripped = _CITE_MARKER_RE.sub("", text)
+    # A marker sitting right before punctuation (the common case -- "clause
+    # [cite:id], which..." or "...clause [cite:id]." ) leaves a dangling
+    # space before that punctuation once removed; collapse both that and
+    # any doubled internal spacing left behind.
+    stripped = re.sub(r"[ \t]+([,.;:!?])", r"\1", stripped)
+    return re.sub(r"[ \t]{2,}", " ", stripped).strip()

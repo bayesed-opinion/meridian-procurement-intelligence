@@ -24,6 +24,7 @@ function App() {
             <Routes>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/upload" element={<ContractUpload />} />
+              <Route path="/upload/:contractId" element={<ContractUpload />} />
               <Route path="/contracts/:contractId" element={<ContractReport />} />
               <Route path="/ghost-po" element={<GhostPOWatchlist />} />
               <Route path="/vendors" element={<VendorComparison />} />

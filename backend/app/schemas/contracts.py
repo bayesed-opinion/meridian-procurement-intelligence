@@ -18,6 +18,15 @@ class ContractUploadResponse(BaseModel):
     status: ContractStatus
 
 
+class ContractSummary(BaseModel):
+    contract_id: uuid.UUID
+    filename: str
+    status: ContractStatus
+    overall_risk_score: Optional[float] = None
+    vendor_name: Optional[str] = None
+    uploaded_at: datetime
+
+
 class ClauseProgressItem(BaseModel):
     id: uuid.UUID
     section_number: Optional[str] = None
@@ -38,6 +47,7 @@ class ContractStatusProgress(BaseModel):
 
 class ContractStatusResponse(BaseModel):
     contract_id: uuid.UUID
+    filename: str
     status: ContractStatus
     stage: ContractStatus
     progress: Optional[ContractStatusProgress] = None
@@ -48,6 +58,9 @@ class TopDriver(BaseModel):
     category: Optional[str]
     risk_tier: str
     summary: Optional[str]
+    # Optional, defaults to None so old seed-data top_drivers blobs (stored
+    # without this field long before it existed) still validate unchanged.
+    section_number: Optional[str] = None
 
 
 class ClauseReport(BaseModel):

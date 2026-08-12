@@ -141,9 +141,17 @@ function GridTrailCanvas() {
   }, [theme])
 
   return (
+    // fixed, not absolute: the canvas's drawing buffer is sized to
+    // window.innerWidth/innerHeight (viewport), and pointer tracking below
+    // uses clientX/clientY (also viewport-relative) with no scroll-offset
+    // correction. With `absolute` (page-relative positioning) those two
+    // coordinate spaces only agree at scrollY=0 -- scroll down at all (this
+    // page has content below the fold) and the tile glow drifts away from
+    // the actual cursor. `fixed` keeps both viewport-relative, so they
+    // always agree regardless of scroll position.
     <canvas
       ref={canvasRef}
-      className="absolute inset-0 z-0 h-full w-full pointer-events-none"
+      className="fixed inset-0 z-0 h-full w-full pointer-events-none"
     />
   )
 }
@@ -173,6 +181,28 @@ function Reveal({ children, delay = 0, width = "100%" }: { children: React.React
         {children}
       </motion.div>
     </div>
+  )
+}
+
+// Reveal (above) gates its animation behind useInView -- correct for the
+// feature cards further down, which genuinely start below the fold, but
+// wrong for the hero title/subtitle/buttons: those are always already in
+// the viewport at load, so the "entering the viewport" transition
+// useInView listens for may never fire, leaving them stuck at Reveal's
+// hidden state (invisible, blurred, translated down) permanently -- this
+// is what was actually causing the hero to look shifted/misplaced.
+// HeroReveal plays the same fade/blur/slide-up animation unconditionally
+// on mount instead of waiting on visibility, which is reliable for
+// above-the-fold content regardless of viewport quirks.
+function HeroReveal({ children, delay = 0 }: { children: React.ReactNode, delay?: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 30, filter: "blur(6px)" }}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      transition={{ duration: 0.6, delay, type: "spring", bounce: 0.2 }}
+    >
+      {children}
+    </motion.div>
   )
 }
 
@@ -215,7 +245,7 @@ export default function Landing() {
         </div>
       </nav>
 
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-32 pb-24 flex flex-col items-center text-center">
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-16 pb-24 flex flex-col items-center text-center">
         
         {/* Top Badge */}
         <motion.div
@@ -228,11 +258,11 @@ export default function Landing() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-500 dark:bg-cyan-400 opacity-75"></span>
             <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-600 dark:bg-cyan-500"></span>
           </span>
-          Autonomous Governance v2.0 Live
+          Autonomous Governance v1.0 Live
         </motion.div>
 
         {/* Hero Typography */}
-        <Reveal delay={0.2}>
+        <HeroReveal delay={0.2}>
           <h1 className="max-w-5xl text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-500 dark:from-white dark:via-slate-100 dark:to-slate-400 pb-2">
             Procurement Intelligence,
             <br />
@@ -240,15 +270,15 @@ export default function Landing() {
               Engineered for Speed.
             </span>
           </h1>
-        </Reveal>
+        </HeroReveal>
 
-        <Reveal delay={0.3}>
+        <HeroReveal delay={0.3}>
           <p className="mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-[var(--text-secondary)] font-medium">
             Meridian combines multi-tier LLM risk engines, real-time telemetry, and predictive ghost PO networks to secure your enterprise supply chain before you even sign.
           </p>
-        </Reveal>
+        </HeroReveal>
 
-        <Reveal delay={0.4}>
+        <HeroReveal delay={0.4}>
           <div className="mt-10 flex flex-col sm:flex-row items-center gap-4">
             <button
               onClick={() => navigate('/dashboard')}
@@ -264,7 +294,7 @@ export default function Landing() {
               Upload Contract
             </button>
           </div>
-        </Reveal>
+        </HeroReveal>
 
         {/* Feature Grid / Cards */}
         <div className="mt-32 grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl mx-auto text-left">

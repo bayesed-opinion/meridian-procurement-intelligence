@@ -1,6 +1,23 @@
 import { apiClient, mockDelay, USE_MOCK } from './client'
 import { MOCK_CONTRACT } from './mocks'
-import type { ContractReportData, ContractStatus } from './types'
+import type { ContractReportData, ContractStatus, ContractSummary } from './types'
+
+export async function listContracts(): Promise<ContractSummary[]> {
+  if (USE_MOCK) {
+    return mockDelay([
+      {
+        contract_id: MOCK_CONTRACT.contract_id,
+        filename: MOCK_CONTRACT.filename,
+        status: MOCK_CONTRACT.status,
+        overall_risk_score: MOCK_CONTRACT.overall_risk_score,
+        vendor_name: 'BuildCorp Industries',
+        uploaded_at: new Date().toISOString(),
+      },
+    ])
+  }
+  const { data } = await apiClient.get('/contracts')
+  return data
+}
 
 export async function uploadContract(
   file: File,
@@ -28,6 +45,7 @@ export async function getContractStatus(
   if (USE_MOCK) {
     return mockDelay({
       contract_id: contractId,
+      filename: MOCK_CONTRACT.filename,
       status: 'scored',
       stage: 'completed',
       progress: { total_clauses: 8, scored_clauses: 8, current_stage: 'Done' },

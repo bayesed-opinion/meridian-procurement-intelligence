@@ -11,6 +11,11 @@ class VendorCompareRequest(BaseModel):
     vendor_ids: list[uuid.UUID]
 
 
+class VendorListItem(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class CriterionScoreOut(BaseModel):
     criterion: str
     score: float

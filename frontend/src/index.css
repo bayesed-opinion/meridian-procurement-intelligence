@@ -391,3 +391,21 @@ input[type='range']:hover::-webkit-slider-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* "Download Report" on the contract report page uses window.print() (no
+   backend PDF service needed) -- this hides everything that isn't the
+   report itself so the browser's Save-as-PDF output looks like an actual
+   document, not a screenshot of the app chrome. */
+@media print {
+  aside,
+  [data-print-hide] {
+    display: none !important;
+  }
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  body {
+    background: white !important;
+  }
+}

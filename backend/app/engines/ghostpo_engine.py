@@ -291,6 +291,12 @@ async def compute_ghost_po_scores(
             "signals": driving_signals,
             "driving_signals": driving_signals,
             "status": po.status,
+            # Same fields api/ghostpo.py's cached-read path returns -- a
+            # vendor legitimately has multiple real POs, so category/date
+            # is what makes each row distinguishable rather than looking
+            # like duplicates of the same PO.
+            "category": po.category,
+            "order_date": po.order_date.isoformat() if po.order_date else None,
             "computed_at": datetime.now(timezone.utc).isoformat(),
         })
 

@@ -18,11 +18,22 @@ from app.schemas.vendors import (
     VendorCompareRequest,
     VendorCompareResponse,
     VendorCompareResult,
+    VendorListItem,
     CounterfactualOut,
     RecomputeCounterfactualRequest,
 )
 
 router = APIRouter()
+
+
+@router.get("", response_model=list[VendorListItem])
+async def list_vendors(db: AsyncSession = Depends(get_db)):
+    """All vendors in the system. The schema has no tender<->vendor bid
+    relationship, so this is the only way the frontend can know which
+    vendor_ids to send to POST /compare -- there's no per-tender bidder
+    list to filter by."""
+    result = await db.execute(select(Vendor.id, Vendor.name).order_by(Vendor.name))
+    return [VendorListItem(id=row.id, name=row.name) for row in result.all()]
 
 
 @router.post("/compare", response_model=VendorCompareResponse)

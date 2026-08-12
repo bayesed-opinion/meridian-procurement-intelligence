@@ -226,8 +226,13 @@ async def reconcile_invoices(
             db.add(sig)
             signals_created.append(sig)
 
-        # Write audit log — use vendor name + PO reference instead of raw UUIDs
-        po_ref = getattr(po, 'po_number', None) or getattr(po, 'reference', None) or str(po.id)[:8]
+        # Write audit log — use vendor name + PO reference instead of raw UUIDs.
+        # PurchaseOrder has no human-readable po_number/reference field (no such
+        # column exists), so this falls back to a short id. Last 8 hex chars, not
+        # first 8 -- this repo's seed data (scripts/seed_database.py) gives every
+        # PO the same literal "50000000" prefix, so a prefix truncation displays
+        # as the identical, meaningless "PO 50000000" for every single PO.
+        po_ref = getattr(po, 'po_number', None) or getattr(po, 'reference', None) or str(po.id)[-8:]
         status_str = 'MATCHED' if not has_mismatch else f'MISMATCH ({', '.join(mismatch_types)})'
         reasoning = f"Invoice from {vendor_label} (PO {po_ref}): {status_str}"
         citations = []

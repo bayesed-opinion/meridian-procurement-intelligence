@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { AlertCard } from '@/components/ui/AlertCard'
-import { SCRIPTED_TRANSCRIPT, CONTRADICTION_DELAY_MS } from '@/api/mocks'
+import { SCRIPTED_TRANSCRIPT, CONTRADICTION_DELAY_MS, MOCK_NEGOTIATION_RESULT } from '@/api/mocks'
 import { runNegotiationSim } from '@/api/negotiationSim'
 import type { NegotiationSimResult } from '@/api/types'
 import { cn } from '@/lib/utils'
@@ -37,8 +37,12 @@ export default function NegotiationSim() {
     setState('playing')
     setSimResult(null)
     
-    // Fetch real or mocked result
-    const result = await runNegotiationSim()
+    // Fetch real or mocked result. No cached result yet (e.g. the live
+    // engine has never run this session) must never break the scripted
+    // transcript/contradiction beat below -- that's this page's whole
+    // purpose as the no-voice-required fallback -- so fall back to the
+    // canned demo data instead of leaving the promise unhandled.
+    const result = await runNegotiationSim().catch(() => MOCK_NEGOTIATION_RESULT)
     setSimResult(result)
 
     let cumulativeDelay = 0

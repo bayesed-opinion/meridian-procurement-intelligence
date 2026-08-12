@@ -16,6 +16,7 @@ export interface TopDriver {
   category: string
   risk_tier: RiskTier
   summary: string
+  section_number?: string | null
 }
 
 export interface ContractReportData {
@@ -26,6 +27,15 @@ export interface ContractReportData {
   top_drivers: TopDriver[]
   clauses: Clause[]
   scored_at: string
+}
+
+export interface ContractSummary {
+  contract_id: string
+  filename: string
+  status: string
+  overall_risk_score: number | null
+  vendor_name: string | null
+  uploaded_at: string
 }
 
 export interface ClauseProgressItem {
@@ -39,6 +49,7 @@ export interface ClauseProgressItem {
 
 export interface ContractStatus {
   contract_id: string
+  filename: string
   status: string
   stage: string
   progress?: {
@@ -68,6 +79,9 @@ export interface WatchlistItem {
   po_value: number
   risk_score: number
   driving_signals: DrivingSignal[]
+  category?: string | null
+  order_date?: string | null
+  computed_at?: string | null
 }
 
 export interface Invoice {
@@ -113,12 +127,21 @@ export interface VendorComparisonData {
   counterfactual: Counterfactual | null
 }
 
+// Every engine that calls log_action() writes its own citations shape --
+// ghostpo/invoice use {type, id}, counterfactual adds {role}, vendor
+// scoring uses {criterion, cited_clause_id}, negotiation uses
+// {section, clause_id}, voice uses {entity_id}. Genuinely heterogeneous,
+// not a bug to type away -- see normalizeCitation() in AuditTrail.tsx,
+// which is what actually makes sense of each shape.
+export type AuditCitation = Record<string, string | number | null | undefined>
+
 export interface AuditEvent {
   id: string
+  entity_type: string
   action: string
   actor: string
   reasoning: string
-  citations: { type: string; id: string; section?: string }[]
+  citations: AuditCitation[]
   timestamp: string
 }
 
@@ -151,15 +174,19 @@ export interface NegotiationSimResult {
 
 export interface CollusionNode {
   id: string
+  name: string
   cluster: number
 }
 
 export interface CollusionEdge {
   source: string
   target: string
+  sourceName: string
+  targetName: string
   weight: number
   signal: string
   kind: string
+  signals: string[]
 }
 
 export interface CollusionCluster {
@@ -167,6 +194,7 @@ export interface CollusionCluster {
   label: string
   score: number
   members: string[]
+  memberNames: string[]
 }
 
 export interface CollusionData {

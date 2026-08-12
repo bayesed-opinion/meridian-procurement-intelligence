@@ -7,6 +7,7 @@ import { CollusionGraph as GraphViz } from '@/components/charts/CollusionGraph'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { analyzeCollusion } from '@/api/collusion'
 import type { CollusionData, CollusionEdge, CollusionNode } from '@/api/types'
+import { SIGNAL_LABELS } from '@/lib/constants'
 
 interface Detail {
   title: string
@@ -30,12 +31,25 @@ export default function CollusionGraph() {
   useEffect(load, [])
 
   function showEdge(edge: CollusionEdge) {
+    // Real edges carry `signals` (every contributing signal type, from
+    // collusion_engine.py's WEIGHTS keys) -- mock data predates that field
+    // and already has a hand-written descriptive `signal` sentence instead,
+    // so that's the fallback rather than the raw `kind` label.
+    const hasRealSignals = edge.signals.length > 0
+    const body = hasRealSignals
+      ? edge.signals.map((s) => SIGNAL_LABELS[s]?.description ?? s).join(' ')
+      : edge.signal
     setDetail({
-      title: `${edge.source} ↔ ${edge.target}`,
-      body: edge.signal,
+      title: `${edge.sourceName} ↔ ${edge.targetName}`,
+      body,
       kv: [
-        { k: 'Signal type', v: edge.kind },
-        { k: 'Weight', v: `${edge.weight} / 3` },
+        {
+          k: 'Signals found',
+          v: hasRealSignals
+            ? edge.signals.map((s) => SIGNAL_LABELS[s]?.label ?? s).join(', ')
+            : edge.kind,
+        },
+        { k: 'Collusion strength', v: `${Math.round(edge.weight * 100)}%` },
       ],
     })
   }
@@ -43,7 +57,7 @@ export default function CollusionGraph() {
   function showNode(node: CollusionNode) {
     const cluster = data?.clusters.find((c) => c.members.includes(node.id))
     setDetail({
-      title: node.id,
+      title: node.name,
       body: cluster
         ? `Member of a flagged cluster — ${cluster.label}.`
         : 'No cross-bidder signals detected for this vendor.',
@@ -130,7 +144,7 @@ export default function CollusionGraph() {
                   COLLUSION SCORE / 100
                 </div>
                 <div className="text-xs leading-relaxed text-text-secondary">
-                  {c.members.join(' · ')}
+                  {c.memberNames.join(' · ')}
                 </div>
               </Card>
             ))}

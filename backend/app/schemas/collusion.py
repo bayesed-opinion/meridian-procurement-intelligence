@@ -30,6 +30,12 @@ class CollusionCluster(BaseModel):
     vendor_names: list[str]
 
 
+class CollusionVendor(BaseModel):
+    id: str
+    name: str
+
+
 class CollusionAnalyzeResponse(BaseModel):
+    vendors: list[CollusionVendor]
     clusters: list[CollusionCluster]
     graph_edges: list[CollusionEdge]

@@ -72,6 +72,12 @@ async def get_watchlist(
             "signals": score_row.driving_signals if isinstance(score_row.driving_signals, list) else [],
             "driving_signals": score_row.driving_signals if isinstance(score_row.driving_signals, list) else [],
             "status": po_row.status,
+            # A vendor legitimately has many real POs (BuildCorp alone has 5
+            # in the seed data), which reads as "duplicate-looking" rows when
+            # only vendor name + value + score are shown -- category/order_date
+            # give each row a real, distinguishing identity.
+            "category": po_row.category,
+            "order_date": po_row.order_date.isoformat() if po_row.order_date else None,
             "computed_at": score_row.computed_at.isoformat() if score_row.computed_at else None,
         })
 

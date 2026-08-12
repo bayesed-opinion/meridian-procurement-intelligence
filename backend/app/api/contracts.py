@@ -1,7 +1,9 @@
 """T-103: POST /contracts/upload."""
 
+import re
 import uuid
 from pathlib import Path
+from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
@@ -15,12 +17,14 @@ from app.models.clause import Clause
 from app.models.contract import Contract
 from app.models.contract import ContractStatus
 from app.models.project import Project
+from app.models.vendor import Vendor
 from app.schemas.contracts import (
     ClauseProgressItem,
     ClauseReport,
     ContractReportResponse,
     ContractStatusProgress,
     ContractStatusResponse,
+    ContractSummary,
     ContractUploadResponse,
     TopDriver,
 )
@@ -91,6 +95,29 @@ async def _create_contract_row(
     return contract
 
 
+@router.get("", response_model=list[ContractSummary])
+async def list_contracts(db: AsyncSession = Depends(get_db)) -> list[ContractSummary]:
+    """Every uploaded contract, most recent first -- there was previously no
+    way to revisit a contract after leaving its report page; this is what a
+    "past reports" list is built from."""
+    result = await db.execute(
+        select(Contract, Vendor.name)
+        .outerjoin(Vendor, Contract.vendor_id == Vendor.id)
+        .order_by(Contract.uploaded_at.desc())
+    )
+    return [
+        ContractSummary(
+            contract_id=contract.id,
+            filename=contract.filename,
+            status=contract.status,
+            overall_risk_score=contract.overall_risk_score,
+            vendor_name=vendor_name,
+            uploaded_at=contract.uploaded_at,
+        )
+        for contract, vendor_name in result.all()
+    ]
+
+
 @router.post("/upload", response_model=ContractUploadResponse, status_code=201)
 async def upload_contract(
     background_tasks: BackgroundTasks,
@@ -127,6 +154,33 @@ async def _get_contract_or_404(db: AsyncSession, contract_id: uuid.UUID) -> Cont
     return contract
 
 
+# section_number is either "<1-2 digit number>.<1-2 digit number>" (e.g. "3.1",
+# "10.2") or "<single uppercase letter>.<1-2 digits>" (e.g. "A.1") -- see
+# clause_segmenter.py's CLAUSE_HEADER_RE. Sorting by section_number as a plain
+# string breaks reading order at any two-digit boundary ("10.1" would sort
+# before "2.1"), so this parses it into a proper natural-sort key instead.
+_SECTION_NUMBER_RE = re.compile(r"^([A-Z]|\d{1,2})\.(\d{1,2})$")
+
+
+def _clause_sort_key(page: int, section_number: Optional[str]) -> tuple:
+    """Natural reading order: by page, then by parsed section number
+    (numeric sections before lettered ones, both compared numerically).
+    Clauses with a missing or unparseable section_number sort last on
+    their page rather than raising or sorting arbitrarily."""
+    if not section_number:
+        return (page, 1, 0)
+    match = _SECTION_NUMBER_RE.match(section_number)
+    if not match:
+        return (page, 1, 0)
+    first, second = match.group(1), match.group(2)
+    if first.isdigit():
+        return (page, 0, int(first) * 100 + int(second))
+    # Letter-led sections (e.g. "A.1") sort after same-page numeric ones --
+    # ord('A')=65, so 10000+ puts every letter section well past the
+    # numeric range (max int(first)=99 -> key ~9999) without colliding.
+    return (page, 0, 10000 + ord(first) * 100 + int(second))
+
+
 @router.get("/{contract_id}/status", response_model=ContractStatusResponse)
 async def get_contract_status(
     contract_id: uuid.UUID, db: AsyncSession = Depends(get_db)
@@ -134,8 +188,9 @@ async def get_contract_status(
     contract = await _get_contract_or_404(db, contract_id)
 
     clauses = (
-        await db.execute(select(Clause).where(Clause.contract_id == contract_id).order_by(Clause.page, Clause.id))
+        await db.execute(select(Clause).where(Clause.contract_id == contract_id))
     ).scalars().all()
+    clauses = sorted(clauses, key=lambda c: _clause_sort_key(c.page, c.section_number))
 
     progress = None
     if clauses:
@@ -182,6 +237,7 @@ async def get_contract_status(
 
     return ContractStatusResponse(
         contract_id=contract.id,
+        filename=contract.filename,
         status=contract.status,
         stage=contract.status,
         progress=progress,
@@ -207,6 +263,7 @@ async def get_contract_report(contract_id: uuid.UUID, db: AsyncSession = Depends
     clauses = (
         await db.execute(select(Clause).where(Clause.contract_id == contract_id))
     ).scalars().all()
+    clauses = sorted(clauses, key=lambda c: _clause_sort_key(c.page, c.section_number))
 
     # top_drivers may be stored as plain strings (seed data) or as dicts
     # (from risk_engine.get_top_drivers()). Handle both.

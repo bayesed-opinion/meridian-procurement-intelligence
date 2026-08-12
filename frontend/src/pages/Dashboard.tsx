@@ -100,8 +100,13 @@ export default function Dashboard() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false)
   const [audioLoading, setAudioLoading] = useState(false)
   const [audioError, setAudioError] = useState(false)
+  // Separate from welcomeAudioRef below -- these two used to share one ref,
+  // which meant that as soon as the welcome greeting played once, every
+  // later "Play Morning Briefing" click just re-toggled that same (already
+  // finished) greeting instead of ever loading the real briefing audio_url.
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const audioUrlRef = useRef<string | null>(null)
+  const welcomeAudioRef = useRef<HTMLAudioElement | null>(null)
 
   function load() {
     setError(false)
@@ -121,17 +126,26 @@ export default function Dashboard() {
 
   useEffect(() => {
     load()
-    // Welcome audio on first session load
+    // Welcome audio on first session load. Browser autoplay policy can
+    // silently block audio.play() until the user has interacted with the
+    // page at all -- the click-listener below is the standard fallback for
+    // that. The "already played" flag is set only once audio.onplay
+    // actually fires, not unconditionally up front, so a visit where
+    // autoplay was blocked and the user navigated away before ever
+    // clicking anything gets a genuine retry on the next dashboard visit
+    // instead of being silently marked "played" and never trying again.
     const hasPlayed = sessionStorage.getItem('meridian_welcome_played')
     if (!hasPlayed) {
-      sessionStorage.setItem('meridian_welcome_played', 'true')
       fetch('/api/v1/voice/welcome')
         .then((r) => r.json())
         .then((data) => {
           if (data.audio_url) {
             const audio = new Audio(data.audio_url)
-            audioRef.current = audio
-            audio.onplay = () => setIsPlayingAudio(true)
+            welcomeAudioRef.current = audio
+            audio.onplay = () => {
+              setIsPlayingAudio(true)
+              sessionStorage.setItem('meridian_welcome_played', 'true')
+            }
             audio.onended = () => setIsPlayingAudio(false)
             audio.onpause = () => setIsPlayingAudio(false)
             audio.play().catch(() => {
@@ -142,8 +156,8 @@ export default function Dashboard() {
         .catch(() => {})
     }
     return () => {
-      audioRef.current?.pause()
-      audioRef.current = null
+      welcomeAudioRef.current?.pause()
+      welcomeAudioRef.current = null
     }
   }, [])
 

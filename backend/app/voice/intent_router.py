@@ -50,6 +50,7 @@ from app.prompts.voice_response import MODEL_NAME as VOICE_RESPONSE_MODEL
 from app.prompts.voice_response import RESPONSE_SCHEMA as VOICE_RESPONSE_SCHEMA
 from app.prompts.voice_response import SYSTEM_PROMPT as VOICE_RESPONSE_SYSTEM_PROMPT
 from app.prompts.voice_response import build_response_prompt
+from app.prompts.voice_response import strip_citation_markers
 from app.prompts.voice_response import validate_response as validate_voice_response
 from app.utils.embedding_client import search_similar_clauses
 from app.utils.llm_client import LLMCallFailed, call_with_retry, get_genai_client
@@ -57,6 +58,14 @@ from app.utils.llm_client import LLMCallFailed, call_with_retry, get_genai_clien
 FALLBACK_RESPONSE_TEXT = "I couldn't process that clearly. Could you try asking again?"
 NOT_FOUND_RESPONSE_TEXT = "I couldn't find that -- could you name it a bit differently?"
 NO_CONTEXT_RESPONSE_TEXT = "I need to know which contract or tender you mean -- try asking from that screen."
+# Fixed, not LLM-generated -- a greeting doesn't need a data-grounded
+# response, and skipping the second Gemini call here means chitchat can
+# never itself fail/hallucinate the way a generated response could.
+CHITCHAT_RESPONSE_TEXT = (
+    "Hi! I'm the Meridian voice assistant. Ask me about contract risks, "
+    "purchase orders that need attention, or vendor comparisons, and I'll "
+    "answer using real data from whatever screen you're on."
+)
 
 
 @dataclass
@@ -119,6 +128,12 @@ async def generate_response(intent: str, data: dict) -> dict:
         )
         parsed = json.loads(response.text)
         validate_voice_response(parsed)
+        # Validate against the raw markers first (needs them to cross-check
+        # cited_entity_ids), then strip for every actual consumer -- TTS,
+        # the API response, DB storage -- none of which should ever see a
+        # literal "[cite:...]" (TTS would read it aloud character by
+        # character, which is exactly the "reads nonsense" bug this fixes).
+        parsed["response_text"] = strip_citation_markers(parsed["response_text"])
         return parsed
 
     try:
@@ -300,6 +315,9 @@ async def route_voice_query(
     intent_result = await classify_intent(transcript, context_type)
     intent = intent_result["intent"]
     entities = intent_result["entities"]
+
+    if intent == "chitchat":
+        return VoiceQueryResult(intent=intent, response_text=CHITCHAT_RESPONSE_TEXT, entities=entities)
 
     if intent == "summarize":
         data = await _read_summarize(db, context_id) if context_id else {"error": "no_context"}
