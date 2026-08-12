@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     # GCP Configuration
     GOOGLE_APPLICATION_CREDENTIALS: str = ""
     GOOGLE_CLOUD_PROJECT: str = "meridian-hackathon-2026"
+    GOOGLE_CLIENT_ID: str = "780031474919-86n4o7r2uvceigk3u4jep8tm5cpuo5hc.apps.googleusercontent.com"
+
+    FRONTEND_URL: str = ""
 
     # Feature Flags
     DEMO_MODE: bool = False

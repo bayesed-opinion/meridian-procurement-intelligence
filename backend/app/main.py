@@ -13,7 +13,9 @@ from app.api import (
     collusion_router,
     audit_router,
     dashboard_router,
+    auth_router,
 )
+from app.config import settings
 
 class JsonFormatter(logging.Formatter):
     def format(self, record):
@@ -42,7 +44,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:5173",
+        *([] if not settings.FRONTEND_URL else [settings.FRONTEND_URL]),
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -73,5 +79,6 @@ app.include_router(negotiation_router, prefix="/api/v1/negotiation-sim", tags=["
 app.include_router(collusion_router, prefix="/api/v1/collusion", tags=["Collusion"])
 app.include_router(audit_router, prefix="/api/v1/audit", tags=["Audit"])
 app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["Dashboard"])
+app.include_router(auth_router, prefix="/api/v1", tags=["Auth"])
 
 

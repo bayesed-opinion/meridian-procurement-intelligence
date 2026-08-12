@@ -46,6 +46,13 @@ export default function Login() {
       navigate(from, { replace: true })
     } catch {
       setError(true)
+      const btnContainer = document.getElementById('google-signin-button')
+      if (btnContainer && typeof google !== 'undefined') {
+        google.accounts.id.renderButton(btnContainer, { 
+          theme: 'outline', 
+          size: 'large',
+        })
+      }
     }
   }
 
@@ -102,11 +109,7 @@ export default function Login() {
             </p>
           )}
 
-          <p className="mono mt-6 text-center text-[10.5px] leading-relaxed text-text-muted">
-            Frontend preview build — Google auth is simulated locally,
-            <br />
-            no credentials leave this browser.
-          </p>
+          <div id="google-signin-button" className="mt-4 flex justify-center empty:hidden"></div>
         </div>
 
         <div className="mt-6 text-center">

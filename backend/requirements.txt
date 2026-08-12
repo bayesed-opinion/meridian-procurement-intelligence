@@ -17,6 +17,7 @@ pydantic-settings>=2.7.0
 
 # Google Cloud / AI
 google-genai>=1.0.0
+google-auth>=2.23.0
 google-cloud-speech>=2.28.0  # only used for streaming STT (T-213 live mic) — see backend/app/voice/stt.py
 google-cloud-texttospeech>=2.24.0
 google-cloud-aiplatform>=1.75.0

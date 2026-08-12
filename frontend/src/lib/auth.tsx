@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { apiClient } from '@/api/client'
 
 export interface MeridianUser {
   name: string
@@ -22,14 +23,6 @@ interface AuthContextValue {
 }
 
 const STORAGE_KEY = 'meridian.auth.user'
-
-// Frontend-only preview build — there is no OAuth backend wired up yet, so
-// "Sign in with Google" resolves to this fixture instead of a real account.
-const DEMO_USER: MeridianUser = {
-  name: 'Ananya Rao',
-  email: 'a.rao@buildcorp.in',
-  initials: 'AR',
-}
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
@@ -53,13 +46,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login() {
     setIsAuthenticating(true)
-    await new Promise((resolve) => setTimeout(resolve, 900))
-    setUser(DEMO_USER)
-    setIsAuthenticating(false)
+    try {
+      await new Promise<void>((resolve, reject) => {
+        google.accounts.id.initialize({
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+          callback: async (response) => {
+            try {
+              const res = await apiClient.post('/auth/google', {
+                id_token: response.credential,
+              })
+              
+              localStorage.setItem('meridian_token', res.data.access_token)
+              
+              const payload = JSON.parse(
+                decodeURIComponent(
+                  window.atob(response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+                    .split('')
+                    .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+                    .join('')
+                )
+              )
+              
+              const name = res.data.user?.name || payload.name || 'User'
+              const email = res.data.user?.email || payload.email || ''
+              
+              const initials = name
+                .split(' ')
+                .map((n: string) => n[0])
+                .join('')
+                .substring(0, 2)
+                .toUpperCase()
+              
+              setUser({ name, email, initials })
+              resolve()
+            } catch (err) {
+              reject(err)
+            }
+          },
+        })
+
+        google.accounts.id.prompt((notification) => {
+          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+            reject(new Error('One Tap not displayed or skipped'))
+          }
+        })
+      })
+    } finally {
+      setIsAuthenticating(false)
+    }
   }
 
   function logout() {
     setUser(null)
+    localStorage.removeItem('meridian_token')
+    if (typeof google !== 'undefined') {
+      google.accounts.id.disableAutoSelect()
+    }
   }
 
   return (

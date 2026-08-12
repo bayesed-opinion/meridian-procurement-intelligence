@@ -8,6 +8,7 @@ from .negotiation import router as negotiation_router
 from .collusion import router as collusion_router
 from .audit import router as audit_router
 from .dashboard import router as dashboard_router
+from .auth import router as auth_router
 
 __all__ = [
     "health_router",
@@ -20,5 +21,6 @@ __all__ = [
     "collusion_router",
     "audit_router",
     "dashboard_router",
+    "auth_router",
 ]
 
