@@ -17,16 +17,24 @@ export function RiskScore({ score }: { score: number }) {
     return () => clearInterval(iv)
   }, [score])
 
-  const R = 64
+  // R=64 (endpoints at x=21/149, baseline y=92) previously put the arc's
+  // stroke as close as ~1.7px from the number text's top corners -- fine
+  // for a short 2-digit score, but a decimal score ("78.5", wider) pushed
+  // the number's corners far enough out that they visibly touched the arc.
+  // A bigger radius pulls the arc's side curve-down points further away
+  // from the number regardless of how wide the formatted score is.
+  const R = 76
   const C = Math.PI * R
   const offset = C - (v / 100) * C
   const color = riskColorVar(score)
+  const CX = 85
+  const BASELINE_Y = 92
 
   return (
     <svg
       width="170"
-      height="100"
-      viewBox="0 0 170 100"
+      height="120"
+      viewBox="0 0 170 120"
       role="img"
       aria-label={`Contract risk score ${score} of 100`}
     >
@@ -40,14 +48,14 @@ export function RiskScore({ score }: { score: number }) {
         </filter>
       </defs>
       <path
-        d={`M 21 92 A ${R} ${R} 0 0 1 149 92`}
+        d={`M ${CX - R} ${BASELINE_Y} A ${R} ${R} 0 0 1 ${CX + R} ${BASELINE_Y}`}
         fill="none"
         stroke="var(--border)"
         strokeWidth="11"
         strokeLinecap="round"
       />
       <path
-        d={`M 21 92 A ${R} ${R} 0 0 1 149 92`}
+        d={`M ${CX - R} ${BASELINE_Y} A ${R} ${R} 0 0 1 ${CX + R} ${BASELINE_Y}`}
         fill="none"
         stroke={color}
         strokeWidth="11"
@@ -58,17 +66,17 @@ export function RiskScore({ score }: { score: number }) {
         style={{ transition: 'stroke-dashoffset 0.1s linear' }}
       />
       <text
-        x="85"
-        y="76"
+        x={CX}
+        y="80"
         textAnchor="middle"
         className="tabular-nums"
-        style={{ fill: 'var(--text-primary)', fontSize: 40, fontWeight: 700 }}
+        style={{ fill: 'var(--text-primary)', fontSize: 34, fontWeight: 700 }}
       >
         {v}
       </text>
       <text
-        x="85"
-        y="94"
+        x={CX}
+        y="100"
         textAnchor="middle"
         className="mono"
         style={{

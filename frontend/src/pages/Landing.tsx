@@ -210,6 +210,21 @@ export default function Landing() {
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
 
+  // body has a global `overflow: hidden` (index.css) that the app shell
+  // relies on -- its own <main> scrolls internally instead, so the page
+  // itself is never meant to scroll. Landing isn't the app shell though:
+  // it's a plain page whose feature-card section is genuinely below the
+  // fold by design, and with body scroll disabled there was no way to
+  // reach it at all. Scoped to this page only (restored on unmount) so the
+  // dashboard/etc. keep their existing fixed-viewport layout unchanged.
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'auto'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [])
+
   return (
     <div className="relative min-h-screen w-full bg-[var(--bg-primary)] text-[var(--text-primary)] overflow-hidden font-sans selection:bg-cyan-500/30 transition-colors duration-300">
       <GridTrailCanvas />
@@ -245,14 +260,14 @@ export default function Landing() {
         </div>
       </nav>
 
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-16 pb-24 flex flex-col items-center text-center">
-        
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-10 pb-24 flex flex-col items-center text-center">
+
         {/* Top Badge */}
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="mb-8 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-sm font-medium text-cyan-600 dark:text-cyan-300 shadow-[0_0_20px_rgba(6,182,212,0.15)] backdrop-blur-md"
+          className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-sm font-medium text-cyan-600 dark:text-cyan-300 shadow-[0_0_20px_rgba(6,182,212,0.15)] backdrop-blur-md"
         >
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-500 dark:bg-cyan-400 opacity-75"></span>
@@ -263,7 +278,7 @@ export default function Landing() {
 
         {/* Hero Typography */}
         <HeroReveal delay={0.2}>
-          <h1 className="max-w-5xl text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-500 dark:from-white dark:via-slate-100 dark:to-slate-400 pb-2">
+          <h1 className="max-w-5xl text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-500 dark:from-white dark:via-slate-100 dark:to-slate-400 pb-2">
             Procurement Intelligence,
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 via-blue-600 to-purple-600 dark:from-cyan-400 dark:via-blue-500 dark:to-purple-500 pb-4 inline-block">
@@ -273,13 +288,13 @@ export default function Landing() {
         </HeroReveal>
 
         <HeroReveal delay={0.3}>
-          <p className="mt-6 max-w-2xl text-lg md:text-xl leading-relaxed text-[var(--text-secondary)] font-medium">
+          <p className="mt-5 max-w-2xl text-base md:text-lg leading-relaxed text-[var(--text-secondary)] font-medium">
             Meridian combines multi-tier LLM risk engines, real-time telemetry, and predictive ghost PO networks to secure your enterprise supply chain before you even sign.
           </p>
         </HeroReveal>
 
         <HeroReveal delay={0.4}>
-          <div className="mt-10 flex flex-col sm:flex-row items-center gap-4">
+          <div className="mt-8 flex flex-col sm:flex-row items-center gap-4">
             <button
               onClick={() => navigate('/dashboard')}
               className="group relative inline-flex h-14 items-center justify-center overflow-hidden rounded-full bg-[var(--text-primary)] px-8 font-semibold text-[var(--bg-primary)] transition-all hover:scale-105 hover:opacity-90 shadow-lg"

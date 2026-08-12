@@ -23,7 +23,7 @@ import asyncio
 import logging
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.database import async_session
 from app.engines.risk_engine import (
@@ -51,6 +51,38 @@ logger = logging.getLogger(__name__)
 # for however long OCR takes, and wait_for gives it a hard ceiling instead
 # of the unbounded hang a pathological upload could otherwise cause.
 EXTRACTION_TIMEOUT_SECONDS = 180
+
+
+NON_TERMINAL_STATUSES = (
+    ContractStatus.extracting,
+    ContractStatus.segmenting,
+    ContractStatus.scoring,
+)
+
+
+async def reconcile_orphaned_contracts() -> None:
+    """Call once from app startup. A contract's pipeline runs as a chain of
+    FastAPI BackgroundTasks with no persistence of its own -- if the process
+    restarts (deploy, crash, manual kill) while one is mid-flight, nothing
+    is left running to ever finish it or hit its own timeout, and it stays
+    stuck at whatever non-terminal status it was in forever. Every contract
+    still non-terminal at the moment this process starts is, by definition,
+    orphaned from a previous process -- there is no in-flight task in *this*
+    process that could still complete it -- so marking them all `error`
+    immediately is always correct, not a heuristic.
+    """
+    async with async_session() as db:
+        result = await db.execute(
+            update(Contract)
+            .where(Contract.status.in_(NON_TERMINAL_STATUSES))
+            .values(status=ContractStatus.error)
+        )
+        await db.commit()
+        if result.rowcount:
+            logger.warning(
+                f"reconcile_orphaned_contracts: marked {result.rowcount} contract(s) "
+                f"error (orphaned by a previous process's restart)"
+            )
 
 
 async def run_extraction(contract_id: uuid.UUID) -> None:
@@ -81,6 +113,23 @@ async def run_extraction(contract_id: uuid.UUID) -> None:
             logger.warning(
                 f"run_extraction: contract_id={contract_id} failed reason=timeout "
                 f"(native+OCR extraction exceeded {EXTRACTION_TIMEOUT_SECONDS}s)"
+            )
+            return
+        except Exception as exc:
+            # extract_text() calls pytesseract for any scanned/image page,
+            # and pytesseract has its own exception types (e.g. missing the
+            # tesseract binary itself) that are neither PDFExtractionError
+            # nor a timeout -- those used to propagate straight out of this
+            # background task uncaught, which FastAPI's BackgroundTasks
+            # runner just logs and discards, leaving contract.status stuck
+            # at "extracting" forever with nothing left running to ever
+            # notice or recover it. Every other stage in this file already
+            # has a catch-all for exactly this reason; this one didn't.
+            contract.status = ContractStatus.error
+            await db.commit()
+            logger.error(
+                f"run_extraction: contract_id={contract_id} failed reason=unexpected_error "
+                f"{type(exc).__name__}: {exc}"
             )
             return
 

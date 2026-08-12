@@ -16,7 +16,7 @@ import {
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { uploadContract, getContractStatus, listContracts } from '@/api/contracts'
+import { uploadContract, getContractStatus, listContracts, cancelContract } from '@/api/contracts'
 import { usePolling } from '@/hooks/usePolling'
 import { cn } from '@/lib/utils'
 import type { ClauseProgressItem, ContractSummary } from '@/api/types'
@@ -121,8 +121,27 @@ export default function ContractUpload() {
     if (!startedAt) return 0
     return Math.max(0, Math.floor((Date.now() - Number(startedAt)) / 1000))
   })
+  const [cancelling, setCancelling] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const logsEndRef = useRef<HTMLDivElement>(null)
+
+  async function handleCancel() {
+    if (!contractId) return
+    setCancelling(true)
+    try {
+      await cancelContract(contractId)
+    } catch {
+      // Already terminal (finished or already cancelled) -- either way,
+      // there's nothing left to wait for, so proceed to the idle screen
+      // exactly as if the cancel had succeeded.
+    }
+    localStorage.removeItem(ACTIVE_UPLOAD_KEY)
+    localStorage.removeItem(ACTIVE_UPLOAD_STARTED_AT_KEY)
+    setCancelling(false)
+    navigate('/upload', { replace: true })
+    setStage('idle')
+    setContractId(null)
+  }
 
   // Call when a genuinely new upload starts (not on resume) -- records the
   // real start time so elapsed keeps counting correctly across remounts.
@@ -379,7 +398,11 @@ export default function ContractUpload() {
                 >
                   View Full Report <ArrowRight size={15} />
                 </Button>
-              ) : null}
+              ) : (
+                <Button variant="secondary" onClick={handleCancel} disabled={cancelling}>
+                  {cancelling ? 'Cancelling…' : 'Cancel'}
+                </Button>
+              )}
             </div>
           }
         />

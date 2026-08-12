@@ -62,3 +62,8 @@ export async function getContractReport(
   const { data } = await apiClient.get(`/contracts/${contractId}`)
   return data
 }
+
+export async function cancelContract(contractId: string): Promise<void> {
+  if (USE_MOCK) return mockDelay(undefined)
+  await apiClient.post(`/contracts/${contractId}/cancel`)
+}

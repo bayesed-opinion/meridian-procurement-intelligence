@@ -244,6 +244,30 @@ async def get_contract_status(
     )
 
 
+@router.post("/{contract_id}/cancel", response_model=ContractStatusResponse)
+async def cancel_contract(
+    contract_id: uuid.UUID, db: AsyncSession = Depends(get_db)
+) -> ContractStatusResponse:
+    """Manually abandon a contract stuck mid-pipeline. There's no way to
+    actually kill an in-flight BackgroundTasks coroutine from here (FastAPI
+    doesn't expose one), so this just marks the row `error` -- any pipeline
+    stage still running will finish its current unit of work and, on its
+    next status write, either overwrite this (harmless, it was going to
+    finish anyway) or find the contract already terminal. Good enough for
+    "I don't want to wait for this one anymore, let me upload something
+    else" without pretending to guarantee the background work actually stops.
+    """
+    contract = await _get_contract_or_404(db, contract_id)
+    if contract.status in (ContractStatus.scored, ContractStatus.error):
+        raise HTTPException(status_code=400, detail=f"Contract is already {contract.status.value}")
+    contract.status = ContractStatus.error
+    await db.commit()
+    return ContractStatusResponse(
+        contract_id=contract.id, filename=contract.filename,
+        status=contract.status, stage=contract.status, progress=None,
+    )
+
+
 @router.get("/{contract_id}")
 async def get_contract_report(contract_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     contract = await _get_contract_or_404(db, contract_id)

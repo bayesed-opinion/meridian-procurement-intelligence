@@ -51,13 +51,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </main>
       {VOICE_ENABLED && (
-        <div data-print-hide>
-          <VoiceMic
-            key={location.pathname}
-            contextType={voiceContext.contextType}
-            contextId={voiceContext.contextId}
-          />
-        </div>
+        <VoiceMic
+          key={location.pathname}
+          contextType={voiceContext.contextType}
+          contextId={voiceContext.contextId}
+        />
       )}
     </div>
   )

@@ -66,12 +66,17 @@ by name/number/reference
 without naming a specific item -- this INCLUDES "which POs/vendors are \
 risky" style questions, because that's asking for a prioritized list \
 across many items, not one contract's clauses
-- chitchat: a greeting, small talk, thanks, or literally anything that \
-isn't actually asking about a contract, clause, PO, or vendor -- "hi", \
-"how are you", "hello", "what can you do", "thanks" all belong here. \
-Check this FIRST: if the transcript isn't a real procurement question at \
-all, it's chitchat regardless of context_type, even though every other \
-intent below is always technically pickable for vague input.
+- chitchat: ONLY when the ENTIRE transcript has no actual request in it at \
+all -- a bare greeting, thanks, or farewell and nothing else ("hi", "how \
+are you", "hello", "thanks"). The moment the transcript contains ANY real \
+ask -- even one word of it, even wrapped in a greeting, even vaguely \
+phrased ("give me something", "what's going on", "tell me about today's \
+briefing") -- it is NOT chitchat, classify it by that ask instead. A \
+transcript that opens with "hi"/"hey"/"bro" is not automatically chitchat: \
+read past the greeting for a real request before deciding. When in doubt \
+between chitchat and what_needs_attention, prefer what_needs_attention -- \
+that intent is built to handle vague open-ended asks, so it's the safer \
+default whenever there's ANY hint of an actual question, not just a greeting.
 
 The word "risky" alone does not mean find_risk -- what matters is WHAT is \
 risky. "Which clauses are risky" (context_type=contract) is find_risk.
@@ -152,6 +157,20 @@ FEW_SHOT_EXAMPLES: dict[str, list[FewShotExample]] = {
          "output": {"intent": "what_needs_attention",
                      "entities": {"clause_reference": None, "vendor_reference": None},
                      "confidence": "high"}},
+        # A greeting wrapped around a real ask -- the greeting is noise, the
+        # ask ("tell me about today's briefing" / "give me something") is
+        # what_needs_attention. These are real transcripts that were
+        # misclassified as chitchat before this instruction existed.
+        {"context_type": "dashboard",
+         "transcript": "Hello my dear and tell me about today's briefings.",
+         "output": {"intent": "what_needs_attention",
+                     "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "medium"}},
+        {"context_type": "dashboard",
+         "transcript": "Bro, can you give me some information on whatever it is you have? Like, give me something.",
+         "output": {"intent": "what_needs_attention",
+                     "entities": {"clause_reference": None, "vendor_reference": None},
+                     "confidence": "low"}},
     ],
     "chitchat": [
         {"context_type": "dashboard", "transcript": "Hi, how are you doing today?",

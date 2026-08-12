@@ -60,6 +60,9 @@ async def startup_event():
     asyncio.create_task(preload_model())
     logger.info("STT model preloading in background.")
 
+    from app.workers.contract_pipeline import reconcile_orphaned_contracts
+    await reconcile_orphaned_contracts()
+
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"])
 app.include_router(ghostpo_router, prefix="/api/v1/ghostpo", tags=["GhostPO"])

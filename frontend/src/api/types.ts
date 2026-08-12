@@ -170,6 +170,7 @@ export interface NegotiationSimResult {
   transcript: string
   contradictions: Contradiction[]
   cached: boolean
+  audio_url?: string | null
 }
 
 export interface CollusionNode {

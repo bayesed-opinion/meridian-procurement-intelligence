@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { getContractReport } from '@/api/contracts'
 import type { ContractReportData } from '@/api/types'
 import { CATEGORY_LABELS } from '@/lib/constants'
+import { generateReportPdf } from '@/lib/generateReportPdf'
 import { tierColorVar } from '@/lib/utils'
 
 export default function ContractReport() {
@@ -67,9 +68,9 @@ export default function ContractReport() {
         title="Contract Risk Report"
         description={report ? report.filename : 'Loading contract…'}
         actions={
-          <div data-print-hide className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
             {report && (
-              <Button variant="secondary" onClick={() => window.print()}>
+              <Button variant="secondary" onClick={() => generateReportPdf(report)}>
                 <Download size={14} />
                 Download Report
               </Button>
