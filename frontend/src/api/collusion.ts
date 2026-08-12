@@ -2,6 +2,36 @@ import { apiClient, mockDelay, USE_MOCK } from './client'
 import { MOCK_COLLUSION } from './mocks'
 import type { CollusionData, CollusionEdge } from './types'
 
+// The live backend (POST /collusion/analyze) only returns vendor id/name --
+// no coordinates, since collusion_engine.py's synthetic bid dataset was
+// never built with geo data. The map view needs lat/lng to plot anything,
+// so this fills it in client-side using the SAME registration addresses
+// data/generated/collusion_bids.json actually seeds each vendor with (the
+// real ones the shared_address collusion signal itself is computed from --
+// not arbitrary points, so vendors flagged for sharing an address
+// genuinely plot at the same spot on the map). Approximate Chennai-area
+// coordinates per real locality; vendors sharing a street/estate share the
+// same point on purpose.
+const GEOCODE_MAP: Record<string, { lat: number; lng: number; city: string; address: string }> = {
+  AlphaBuilders: { lat: 13.0937, lng: 80.2846, city: 'George Town', address: '42 Commerce Street, Unit A, Chennai' },
+  AlphaCon: { lat: 13.0937, lng: 80.2846, city: 'George Town', address: '42 Commerce Street, Unit B, Chennai' },
+  AlfaWorks: { lat: 13.0937, lng: 80.2846, city: 'George Town', address: '42 Commerce Street, Unit C, Chennai' },
+  MetalWorks: { lat: 13.1143, lng: 80.1548, city: 'Ambattur', address: '18 Foundry Road, Ambattur, Chennai' },
+  SteelStar: { lat: 13.1143, lng: 80.1548, city: 'Ambattur', address: '18 Foundry Road, Ambattur, Chennai' },
+  IronCore: { lat: 13.0100, lng: 80.2200, city: 'Guindy', address: '63 Industrial Layout, Chennai' },
+  AlloyCraft: { lat: 13.1050, lng: 80.1650, city: 'Ambattur', address: '86 Industrial Layout, Chennai' },
+  'Meridian Aggregates': { lat: 13.1150, lng: 80.2450, city: 'Vyasarpadi', address: '187 Meridian Road, Chennai' },
+  'Chennai Cement Co': { lat: 12.9600, lng: 80.2200, city: 'Pallikaranai', address: '70 Chennai Road, Chennai' },
+  'TN Hardware Traders': { lat: 12.9010, lng: 80.2279, city: 'Sholinganallur', address: '69 TN Road, Chennai' },
+  'Coastal Construction Supplies': { lat: 13.0280, lng: 80.2570, city: 'Kotturpuram', address: '386 Coastal Road, Chennai' },
+  'Anna Nagar Builders': { lat: 13.0850, lng: 80.2101, city: 'Anna Nagar', address: '105 Anna Road, Chennai' },
+  'OMR Infra Solutions': { lat: 12.9420, lng: 80.2350, city: 'Thoraipakkam', address: '174 OMR Road, Chennai' },
+  'Velachery Materials': { lat: 12.9750, lng: 80.2200, city: 'Velachery', address: '235 Velachery Road, Chennai' },
+  'Guindy Steel Traders': { lat: 13.0080, lng: 80.2150, city: 'Guindy', address: '4 Guindy Road, Chennai' },
+  'Porur Concrete Works': { lat: 13.0380, lng: 80.1580, city: 'Porur', address: '186 Porur Road, Chennai' },
+  'Adyar Construction Co': { lat: 13.0012, lng: 80.2565, city: 'Adyar', address: '327 Adyar Road, Chennai' },
+}
+
 export async function analyzeCollusion(
   tenderId: string
 ): Promise<CollusionData> {
@@ -10,7 +40,15 @@ export async function analyzeCollusion(
     tender_id: tenderId,
   })
   
-  const nodes: { id: string; name: string; cluster: number }[] = []
+  const nodes: {
+    id: string
+    name: string
+    cluster: number
+    city?: string
+    address?: string
+    lat?: number
+    lng?: number
+  }[] = []
   const nameById: Record<string, string> = {}
 
   // -1 = "not yet known to be in a cluster" (reassigned below once
@@ -97,6 +135,16 @@ export async function analyzeCollusion(
       }
     }
   )
+
+  nodes.forEach((n) => {
+    const geo = GEOCODE_MAP[n.name]
+    if (geo) {
+      n.city = geo.city
+      n.address = geo.address
+      n.lat = geo.lat
+      n.lng = geo.lng
+    }
+  })
 
   return { nodes, edges, clusters }
 }

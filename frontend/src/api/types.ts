@@ -177,6 +177,10 @@ export interface CollusionNode {
   id: string
   name: string
   cluster: number
+  city?: string
+  address?: string
+  lat?: number
+  lng?: number
 }
 
 export interface CollusionEdge {

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Share2, ZoomIn } from 'lucide-react'
+import { Share2, Map, Network, ZoomIn } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { CollusionGraph as GraphViz, type CollusionGraphHandle } from '@/components/charts/CollusionGraph'
+import { CollusionMap } from '@/components/charts/CollusionMap'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { analyzeCollusion } from '@/api/collusion'
 import type { CollusionData, CollusionEdge, CollusionNode } from '@/api/types'
 import { SIGNAL_LABELS } from '@/lib/constants'
+import { cn } from '@/lib/utils'
 
 interface Detail {
   title: string
@@ -19,6 +21,7 @@ export default function CollusionGraph() {
   const [data, setData] = useState<CollusionData | null>(null)
   const [error, setError] = useState(false)
   const [detail, setDetail] = useState<Detail | null>(null)
+  const [view, setView] = useState<'map' | 'network'>('map')
   const graphRef = useRef<CollusionGraphHandle>(null)
 
   function load() {
@@ -60,12 +63,23 @@ export default function CollusionGraph() {
     const connectedEdges = (data?.edges ?? []).filter(
       (e) => e.source === node.id || e.target === node.id
     )
+    // city/address only exist once the map view's geocoding has run (see
+    // api/collusion.ts's GEOCODE_MAP) -- purely additive when present, and
+    // this still works with no location data at all.
+    const sharesAddress = data?.nodes.some(
+      (n) => n.id !== node.id && n.address && n.address === node.address
+    )
 
     if (!cluster || connectedEdges.length === 0) {
       setDetail({
         title: node.name,
-        body: "No cross-bidder signals detected for this vendor — it doesn't share an IP subnet, registration address, bank account prefix, or suspicious bid pattern with any other vendor in this dataset.",
-        kv: [{ k: 'Cluster', v: 'Independent' }],
+        body: node.address
+          ? `Registered address: ${node.address}`
+          : "No cross-bidder signals detected for this vendor — it doesn't share an IP subnet, registration address, bank account prefix, or suspicious bid pattern with any other vendor in this dataset.",
+        kv: [
+          { k: 'Cluster', v: 'Independent' },
+          ...(node.city ? [{ k: 'Location', v: node.city }] : []),
+        ],
       })
       return
     }
@@ -91,6 +105,8 @@ export default function CollusionGraph() {
       kv: [
         { k: 'Cluster', v: cluster.label },
         { k: 'Connected to', v: connectedNames.join(', ') },
+        ...(node.city ? [{ k: 'Location', v: node.city }] : []),
+        ...(sharesAddress ? [{ k: 'Flag', v: 'Shared registered address' }] : []),
       ],
     })
   }
@@ -100,7 +116,7 @@ export default function CollusionGraph() {
       <PageHeader
         eyebrow="Tender screening · Mode 3"
         title="Collusion Graph"
-        description="Signals that shouldn't correlate across independent bidders — shared IPs, bank accounts, registration overlap, synchronized timing. Click any edge or node to see the exact shared signal. Scroll to zoom, drag to pan."
+        description="Signals that shouldn't correlate across independent bidders — shared IPs, bank accounts, registration overlap, synchronized timing. Click any edge or node to see the exact shared signal. Scroll to zoom, drag to pan on the network view."
       />
 
       {error && (
@@ -115,8 +131,8 @@ export default function CollusionGraph() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Share2 size={14} />
-                Signal graph
+                {view === 'map' ? <Map size={14} /> : <Share2 size={14} />}
+                {view === 'map' ? 'Signal map' : 'Signal graph'}
               </CardTitle>
               <div className="flex items-center gap-4">
                 <span className="flex items-center gap-4 text-[11px]">
@@ -139,24 +155,61 @@ export default function CollusionGraph() {
                     independent
                   </span>
                 </span>
-                <button
-                  onClick={() => graphRef.current?.resetView()}
-                  className="mono flex items-center gap-1 rounded-lg border border-border bg-bg-elevated px-2 py-1 text-[10.5px] text-text-secondary hover:text-text-primary"
-                >
-                  <ZoomIn size={11} />
-                  Reset view
-                </button>
+                {view === 'network' && (
+                  <button
+                    onClick={() => graphRef.current?.resetView()}
+                    className="mono flex items-center gap-1 rounded-lg border border-border bg-bg-elevated px-2 py-1 text-[10.5px] text-text-secondary hover:text-text-primary"
+                  >
+                    <ZoomIn size={11} />
+                    Reset view
+                  </button>
+                )}
+                <div className="mono flex items-center gap-0.5 rounded-md border border-border bg-bg-elevated p-0.5 text-[11px]">
+                  <button
+                    onClick={() => setView('map')}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded px-2.5 py-1 uppercase tracking-wide transition-colors',
+                      view === 'map'
+                        ? 'bg-accent-blue/15 text-accent-blue'
+                        : 'text-text-muted hover:text-text-primary'
+                    )}
+                  >
+                    <Map size={12} />
+                    Map
+                  </button>
+                  <button
+                    onClick={() => setView('network')}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded px-2.5 py-1 uppercase tracking-wide transition-colors',
+                      view === 'network'
+                        ? 'bg-accent-blue/15 text-accent-blue'
+                        : 'text-text-muted hover:text-text-primary'
+                    )}
+                  >
+                    <Network size={12} />
+                    Network
+                  </button>
+                </div>
               </div>
             </CardHeader>
             <div className="p-3">
               {data ? (
-                <GraphViz
-                  ref={graphRef}
-                  nodes={data.nodes}
-                  edges={data.edges}
-                  onEdgeClick={showEdge}
-                  onNodeClick={showNode}
-                />
+                view === 'map' ? (
+                  <CollusionMap
+                    nodes={data.nodes}
+                    edges={data.edges}
+                    onEdgeClick={showEdge}
+                    onNodeClick={showNode}
+                  />
+                ) : (
+                  <GraphViz
+                    ref={graphRef}
+                    nodes={data.nodes}
+                    edges={data.edges}
+                    onEdgeClick={showEdge}
+                    onNodeClick={showNode}
+                  />
+                )
               ) : (
                 <Skeleton className="h-[420px] w-full" />
               )}
