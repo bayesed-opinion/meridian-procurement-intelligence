@@ -5,6 +5,8 @@ actual generation logic -- this endpoint is a thin cache-read wrapper
 around it, not a second implementation.
 """
 
+import asyncio
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,11 +14,33 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_db
+from app.database import get_db, async_session
 from app.engines.briefing_engine import AUDIO_OUTPUT_DIR, CACHE_KEY, generate_and_cache_briefing
 from app.models.demo_cache import DemoCache
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+# Track whether a background refresh is already running so we don't
+# pile up duplicate LLM+TTS calls from rapid-fire dashboard loads.
+_refresh_in_progress = False
+
+
+async def _background_refresh():
+    """Run the full LLM+TTS briefing pipeline in the background."""
+    global _refresh_in_progress
+    if _refresh_in_progress:
+        return
+    _refresh_in_progress = True
+    try:
+        async with async_session() as db:
+            await generate_and_cache_briefing(db)
+            await db.commit()
+        logger.info("Background dashboard briefing refresh completed.")
+    except Exception:
+        logger.exception("Background dashboard briefing refresh failed.")
+    finally:
+        _refresh_in_progress = False
 
 
 @router.get("/")
@@ -26,11 +50,19 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
     ).scalar_one_or_none()
 
     if cached is not None and cached.expires_at > datetime.now(timezone.utc):
+        # Fresh cache — return immediately.
         return cached.response_data
 
-    # Cache miss or expired -- generate live. This path does NOT hit the
-    # <300ms AC (that's specifically for the cached path); a cold dashboard
-    # load pays the real LLM+TTS cost once, then every request after is fast.
+    if cached is not None:
+        # Stale cache — return it instantly but kick off a background
+        # refresh so the *next* load gets fresh data. This avoids the
+        # 2-3 minute wait that blocks the entire dashboard on a cold hit.
+        asyncio.create_task(_background_refresh())
+        return cached.response_data
+
+    # No cache at all (very first load ever) — we have no choice but to
+    # generate synchronously. This only happens once in the service's
+    # lifetime (or after a database wipe).
     payload = await generate_and_cache_briefing(db)
     await db.commit()
     return payload

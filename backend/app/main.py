@@ -69,6 +69,13 @@ async def startup_event():
     from app.workers.contract_pipeline import reconcile_orphaned_contracts
     await reconcile_orphaned_contracts()
 
+    # Pre-warm dashboard briefing cache in the background so the first
+    # user to open the dashboard gets an instant response instead of
+    # waiting 2-3 minutes for LLM+TTS generation.
+    from app.api.dashboard import _background_refresh
+    asyncio.create_task(_background_refresh())
+    logger.info("Dashboard briefing pre-warm started in background.")
+
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"])
 app.include_router(ghostpo_router, prefix="/api/v1/ghostpo", tags=["GhostPO"])
