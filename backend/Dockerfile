@@ -40,4 +40,4 @@ RUN mkdir -p /app/uploads /app/demo_cache
 EXPOSE 8000
 
 # Run with Alembic migration then start server
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips='*'"]
