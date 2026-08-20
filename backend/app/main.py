@@ -61,10 +61,18 @@ async def startup_event():
     # takes ~6s and, without this, the first request(s) after any restart
     # can silently return empty transcripts. See backend/app/voice/stt.py
     # module docstring ("COLD-START PITFALL") for the full story.
+    #
+    # This MUST be awaited, not fired as a background task: Cloud Run marks
+    # an instance ready for traffic as soon as this startup handler returns,
+    # so a create_task() here let real requests land on a cold model and
+    # race the load -- exactly the "cascades into empty transcripts right
+    # after a restart" scenario the docstring warns about, except triggered
+    # by every scale-from-zero cold start instead of a rare manual restart.
+    # See docs/15_change_log.md, 2026-08-20 entry.
     from app.voice.stt import preload_model
     import asyncio
-    asyncio.create_task(preload_model())
-    logger.info("STT model preloading in background.")
+    await preload_model()
+    logger.info("STT model preloaded.")
 
     from app.workers.contract_pipeline import reconcile_orphaned_contracts
     await reconcile_orphaned_contracts()

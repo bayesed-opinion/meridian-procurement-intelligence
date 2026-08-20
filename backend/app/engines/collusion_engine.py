@@ -17,6 +17,20 @@ Persisting to that table requires a SQLAlchemy model, which only Hiruthik may
 add (backend/app/models/collusion.py is currently an empty stub). Wiring that
 write is follow-up work once the model lands.
 
+Dataset location: reads from backend/data/generated/collusion_bids.json --
+NOT the top-level data/generated/collusion_bids.json that
+data/synthetic/generate_collusion.py canonically writes to. The two used to
+be the same file at different relative depths (this file resolved a path via
+parents[3], assuming a repo-root-sibling data/ dir), which worked locally but
+silently broke in production: the Cloud Run image is built with `docker
+build` run from inside backend/ (see .github/workflows/deploy-backend.yml),
+so the build context never included the top-level data/ folder at all --
+every POST /collusion/analyze call 500'd with FileNotFoundError in prod. Now
+a real copy of the dataset lives inside backend/ so it ships in the image.
+generate_collusion.py writes both copies on regeneration -- see its own
+comment. If they ever drift, backend/data/... is the one actually served.
+See docs/15_change_log.md, 2026-08-20 entry.
+
 Signal weights (design decision, not specified in the ticket -- the ticket
 only says "rule-weighted signal scoring", not exact weights, unlike Ghost PO's
 docs-specified formula):
@@ -43,8 +57,12 @@ from statistics import mean
 import networkx as nx
 from networkx.algorithms.community import louvain_communities
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DATASET_PATH = REPO_ROOT / "data" / "generated" / "collusion_bids.json"
+# parents[2] = the `backend/` directory itself (parents[0]=engines,
+# [1]=app, [2]=backend) -- this must stay inside backend/ so it's included
+# in the Docker build context (see docstring above for why the previous
+# parents[3]/repo-root version broke in production).
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_DATASET_PATH = BACKEND_ROOT / "data" / "generated" / "collusion_bids.json"
 
 WEIGHTS = {
     "shared_ip_subnet": 0.30,

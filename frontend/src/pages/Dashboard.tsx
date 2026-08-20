@@ -148,6 +148,14 @@ export default function Dashboard() {
             }
             audio.onended = () => setIsPlayingAudio(false)
             audio.onpause = () => setIsPlayingAudio(false)
+            // Previously unhandled -- a 404/decode failure here (e.g. the
+            // welcome-audio file not existing yet) failed completely
+            // silently, indistinguishable from autoplay just being blocked.
+            // See docs/15_change_log.md, 2026-08-20 entry.
+            audio.onerror = () => {
+              setIsPlayingAudio(false)
+              console.error('Welcome audio failed to load or play.')
+            }
             audio.play().catch(() => {
               window.addEventListener('click', () => audio.play().catch(() => {}), { once: true })
             })

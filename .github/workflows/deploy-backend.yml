@@ -45,6 +45,19 @@ jobs:
 
       - name: Deploy to Cloud Run
         run: |
+          # --min-instances 1: no scale-to-zero -- eliminates the cold-start
+          #   window (DB connect + alembic + heavy ML imports + model load)
+          #   that was causing "works after a while" symptoms on login.
+          # --max-instances 1: pins all traffic to one instance so the
+          #   locally-written audio files (welcome/briefing/mic response
+          #   mp3s) are always read back by the instance that wrote them --
+          #   fixes the intermittent "audio playback failed" / silent
+          #   welcome-message failures caused by cross-instance 404s.
+          # --no-cpu-throttling: keeps CPU allocated while idle, so the
+          #   background dashboard-briefing regeneration task can actually
+          #   finish instead of freezing mid-call -- fixes the briefing
+          #   showing the same stale text every day.
+          # See docs/15_change_log.md, 2026-08-20 entry.
           gcloud run deploy ${{ env.SERVICE }} \
             --image ${{ env.IMAGE_NAME }}:${{ github.sha }} \
             --region ${{ env.REGION }} \
@@ -52,6 +65,9 @@ jobs:
             --port 8000 \
             --memory 4Gi \
             --cpu 2 \
+            --min-instances 1 \
+            --max-instances 1 \
+            --no-cpu-throttling \
             --add-cloudsql-instances meridian-hackathon-2026:asia-south1:meridian-db \
             --set-env-vars DATABASE_URL="postgresql+asyncpg://postgres:M3ridian%402026%21@/meridian?host=/cloudsql/meridian-hackathon-2026:asia-south1:meridian-db" \
             --set-env-vars FRONTEND_URL="https://meridianinprod.vercel.app" \

@@ -211,13 +211,25 @@ def main() -> None:
     args = parser.parse_args()
 
     vendors, tenders, bids = generate_collusion(seed=args.seed)
+    payload = {"vendors": vendors, "tenders": tenders, "bids": bids}
 
     GENERATED_DIR.mkdir(parents=True, exist_ok=True)
     with open(GENERATED_DIR / "collusion_bids.json", "w", encoding="utf-8") as f:
-        json.dump({"vendors": vendors, "tenders": tenders, "bids": bids}, f, indent=2)
+        json.dump(payload, f, indent=2)
+
+    # backend/app/engines/collusion_engine.py reads its own copy inside
+    # backend/ (not this top-level data/ dir) so the dataset actually ships
+    # in the Docker build context -- see that engine's module docstring and
+    # docs/15_change_log.md's 2026-08-20 entry for the production outage
+    # this caused when the two copies existed only in one place. Written
+    # here so regenerating the dataset can never let them drift again.
+    backend_copy_dir = GENERATED_DIR.parent.parent / "backend" / "data" / "generated"
+    backend_copy_dir.mkdir(parents=True, exist_ok=True)
+    with open(backend_copy_dir / "collusion_bids.json", "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2)
 
     print(f"[collusion] wrote {len(vendors)} vendors, {len(tenders)} tenders, "
-          f"{len(bids)} bids to {GENERATED_DIR}")
+          f"{len(bids)} bids to {GENERATED_DIR} and {backend_copy_dir}")
 
     assert 15 <= len(vendors) <= 20, "AC requires 15-20 vendors"
     assert sum(1 for v in vendors if v["cluster"] == "cluster_a") == 3, "AC requires 3 Cluster A vendors"
