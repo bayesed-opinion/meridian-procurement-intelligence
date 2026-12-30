@@ -1,7 +1,11 @@
 """Meridian application configuration using pydantic-settings."""
 
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings
+
+DEFAULT_SECRET_KEY = "dev_secret_key_change_in_prod"
 
 
 class Settings(BaseSettings):
@@ -13,7 +17,7 @@ class Settings(BaseSettings):
 
     # App
     APP_ENV: str = "development"
-    SECRET_KEY: str = "dev_secret_key_change_in_prod"
+    SECRET_KEY: str = DEFAULT_SECRET_KEY
 
     # GCP Configuration
     GOOGLE_APPLICATION_CREDENTIALS: str = ""
@@ -28,6 +32,13 @@ class Settings(BaseSettings):
     # File Storage
     UPLOAD_DIR: str = "uploads"
 
+    @model_validator(mode="after")
+    def check_secret_key(self):
+        """Sign-in tokens are signed with this key, so a known key lets anyone sign in."""
+        if self.APP_ENV != "development" and self.SECRET_KEY in ("", DEFAULT_SECRET_KEY):
+            raise ValueError("Set SECRET_KEY to a private value when APP_ENV is not development")
+        return self
+
     model_config = {
         "env_file": [".env", "../.env"],
         "env_file_encoding": "utf-8",
@@ -35,7 +46,7 @@ class Settings(BaseSettings):
     }
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """Get cached settings instance."""
     return Settings()

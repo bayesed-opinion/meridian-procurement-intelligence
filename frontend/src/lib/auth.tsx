@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { apiClient } from '@/api/client'
+import { apiClient, USE_MOCK } from '@/api/client'
 
 export interface MeridianUser {
   name: string
@@ -45,11 +45,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user])
 
   async function login() {
+    if (USE_MOCK) {
+      setUser({ name: 'Demo user', email: 'demo@example.com', initials: 'DU' })
+      return
+    }
     setIsAuthenticating(true)
     try {
       await new Promise<void>((resolve, reject) => {
         google.accounts.id.initialize({
-          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
           callback: async (response) => {
             try {
               const res = await apiClient.post('/auth/google', {
@@ -113,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')

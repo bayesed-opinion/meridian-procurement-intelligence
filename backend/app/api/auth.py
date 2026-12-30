@@ -1,16 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from datetime import datetime, timedelta, timezone
-from jose import jwt
-from google.oauth2 import id_token
-from google.auth.transport import requests
+import uuid
+from datetime import UTC, datetime, timedelta
 
-from app.database import get_db
-from app.config import get_settings, Settings
-from app.models.user import User
+from fastapi import APIRouter, Depends, HTTPException
+from google.auth.transport import requests
+from google.oauth2 import id_token
+from jose import jwt
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.api.auth_deps import get_current_user
+from app.config import Settings, get_settings
+from app.database import get_db
+from app.models.user import User
 
 router = APIRouter(prefix="/auth")
 
@@ -26,7 +28,7 @@ async def auth_google(req: GoogleAuthRequest, db: AsyncSession = Depends(get_db)
         )
     except ValueError:
         # Invalid token
-        raise HTTPException(status_code=401, detail="Invalid Google token")
+        raise HTTPException(status_code=401, detail="Invalid Google token") from None
 
     email = idinfo.get("email")
     name = idinfo.get("name", "Unknown User")
@@ -46,7 +48,7 @@ async def auth_google(req: GoogleAuthRequest, db: AsyncSession = Depends(get_db)
 
     # Issue JWT token
     access_token_expires = timedelta(hours=24)
-    expire = datetime.now(timezone.utc) + access_token_expires
+    expire = datetime.now(UTC) + access_token_expires
     to_encode = {"sub": str(user.id), "email": user.email, "exp": expire}
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm="HS256")
 
@@ -61,7 +63,7 @@ async def auth_google(req: GoogleAuthRequest, db: AsyncSession = Depends(get_db)
         }
     }
 
-import uuid
+
 
 @router.get("/me")
 async def get_me(current_user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db)):

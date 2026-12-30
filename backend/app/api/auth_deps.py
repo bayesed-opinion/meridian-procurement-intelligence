@@ -1,7 +1,8 @@
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
-from app.config import get_settings, Settings
+
+from app.config import Settings, get_settings
 
 security = HTTPBearer()
 
@@ -23,4 +24,4 @@ async def get_current_user(
             raise credentials_exception
         return {"sub": sub, "email": email}
     except JWTError:
-        raise credentials_exception
+        raise credentials_exception from None

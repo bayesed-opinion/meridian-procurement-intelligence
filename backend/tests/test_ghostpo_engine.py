@@ -1,19 +1,21 @@
 """Tests for Invoice Reconciliation Engine (T-120) and Ghost PO Engine (T-201)."""
 
-import pytest
 import uuid
-from datetime import datetime, date, timezone, timedelta
+from datetime import UTC, date, datetime
+
+import pytest
+
+from app.database import async_session_maker
+from app.engines.ghostpo_engine import (
+    calculate_component_scores,
+    compute_ghost_po_scores,
+)
 from app.engines.invoice_reconciler import (
     check_amount_mismatch,
     check_late_submission,
     check_terms_mismatch,
     reconcile_invoices,
 )
-from app.engines.ghostpo_engine import (
-    calculate_component_scores,
-    compute_ghost_po_scores,
-)
-from app.database import async_session_maker
 
 
 def test_check_amount_mismatch():
@@ -43,18 +45,18 @@ def test_check_late_submission():
     exp_date = date(2026, 6, 1)
 
     # Submitted on time
-    sub_date = datetime(2026, 5, 25, tzinfo=timezone.utc)
+    sub_date = datetime(2026, 5, 25, tzinfo=UTC)
     is_late, late_type, days = check_late_submission(sub_date, exp_date)
     assert not is_late
     assert days == 0
 
     # Submitted 10 days late (under 30-day threshold)
-    sub_date = datetime(2026, 6, 11, tzinfo=timezone.utc)
+    sub_date = datetime(2026, 6, 11, tzinfo=UTC)
     is_late, late_type, days = check_late_submission(sub_date, exp_date)
     assert not is_late
 
     # Submitted 45 days late (over 30-day threshold)
-    sub_date = datetime(2026, 7, 16, tzinfo=timezone.utc)
+    sub_date = datetime(2026, 7, 16, tzinfo=UTC)
     is_late, late_type, days = check_late_submission(sub_date, exp_date)
     assert is_late
     assert late_type == "late_submission"
@@ -93,7 +95,7 @@ def test_calculate_component_scores():
 
 
 @pytest.mark.asyncio
-async def test_ghost_po_full_db_run():
+async def test_ghost_po_full_db_run(seeded):
     async with async_session_maker() as db:
         # Reconcile invoices
         reconcile_res = await reconcile_invoices(db)

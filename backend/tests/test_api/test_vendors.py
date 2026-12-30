@@ -1,8 +1,9 @@
 """Integration tests for Vendor Scoring & Counterfactual API endpoints (T-208 / T-204)."""
 
+
 import pytest
-import uuid
 from httpx import ASGITransport, AsyncClient
+
 from app.main import app
 
 TENDER_ID = "30000000-0000-0000-0000-000000000001"
@@ -12,9 +13,9 @@ TECHVENTURES_ID = "10000000-0000-0000-0000-000000000003"
 
 
 @pytest.mark.asyncio
-async def test_recompute_counterfactual_endpoint():
+async def test_recompute_counterfactual_endpoint(auth_headers, seeded):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         payload = {
             "tender_id": TENDER_ID,
             "adjusted_scores": {

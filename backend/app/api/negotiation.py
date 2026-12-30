@@ -7,6 +7,7 @@ alert_card, citation}.
 
 import base64
 import binascii
+from datetime import UTC
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -25,6 +26,7 @@ from app.schemas.negotiation import (
     NegotiationSimRunResponse,
 )
 from app.utils.audio_decode import decode_audio_file
+from app.utils.uploads import MAX_AUDIO_BYTES, too_large
 from app.voice.stt import transcribe_audio
 
 router = APIRouter()
@@ -34,10 +36,12 @@ router = APIRouter()
 async def run_negotiation_sim_endpoint(
     payload: NegotiationSimRunRequest, db: AsyncSession = Depends(get_db)
 ) -> NegotiationSimRunResponse:
+    if len(payload.vendor_audio) > MAX_AUDIO_BYTES * 4 // 3 + 4:
+        raise too_large(MAX_AUDIO_BYTES)
     try:
         content = base64.b64decode(payload.vendor_audio, validate=True)
     except (binascii.Error, ValueError):
-        raise HTTPException(status_code=400, detail="vendor_audio must be valid base64")
+        raise HTTPException(status_code=400, detail="vendor_audio must be valid base64") from None
 
     pcm_bytes, sample_rate = decode_audio_file(content)
     transcript_result = await transcribe_audio(pcm_bytes, sample_rate_hertz=sample_rate)
@@ -66,15 +70,17 @@ async def run_negotiation_sim_endpoint(
 
 @router.get("/cached")
 async def get_cached_negotiation_sim(db: AsyncSession = Depends(get_db)):
+    from datetime import datetime
+
     from sqlalchemy import select
+
     from app.models.demo_cache import DemoCache
-    from datetime import datetime, timezone
     
     cached = (
         await db.execute(select(DemoCache).where(DemoCache.cache_key == "negotiation_sim_default"))
     ).scalar_one_or_none()
     
-    if cached is not None and cached.expires_at > datetime.now(timezone.utc):
+    if cached is not None and cached.expires_at > datetime.now(UTC):
         return cached.response_data
     raise HTTPException(status_code=404, detail="No cached negotiation simulation found")
 

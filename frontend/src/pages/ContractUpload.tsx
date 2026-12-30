@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   UploadCloud,
@@ -194,7 +194,10 @@ export default function ContractUpload() {
   const stageIndex = getStageIndex(status?.status)
   const totalClauses = status?.progress?.total_clauses ?? 0
   const scoredClauses = status?.progress?.scored_clauses ?? 0
-  const scoredItems = status?.progress?.scored_items ?? []
+  const scoredItems = useMemo(
+    () => status?.progress?.scored_items ?? [],
+    [status?.progress?.scored_items]
+  )
 
   // Add system log helper
   const addLog = (

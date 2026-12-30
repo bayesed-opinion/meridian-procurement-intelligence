@@ -1,9 +1,9 @@
 """Invoices API Router — T-120 / T-202."""
 
 import uuid
-from typing import Optional
+
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, desc
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -15,8 +15,8 @@ router = APIRouter()
 @router.get("")
 @router.get("/")
 async def list_invoices(
-    po_id: Optional[str] = Query(None),
-    vendor_id: Optional[str] = Query(None),
+    po_id: str | None = Query(None),
+    vendor_id: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
     """Fetch invoices optionally filtered by po_id or vendor_id."""
