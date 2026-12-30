@@ -1,13 +1,19 @@
 """Risk Signal model — unified risk source linking clauses, vendors, POs, invoices."""
 
-import uuid
 import enum
-from typing import Optional
+import uuid
 from datetime import datetime
-from sqlalchemy import String, Text, ForeignKey, Index, DateTime, func, Enum as SAEnum
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.contract import Contract
 
 
 class RiskSourceType(str, enum.Enum):
@@ -29,12 +35,12 @@ class RiskSignal(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     source_type: Mapped[RiskSourceType] = mapped_column(SAEnum(RiskSourceType, name="risk_source_type"))
-    clause_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("clauses.id"), nullable=True)
-    vendor_history_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("vendor_history.id"), nullable=True)
-    po_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("purchase_orders.id"), nullable=True)
-    vendor_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("vendors.id"), nullable=True)
-    contract_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id"), nullable=True)
-    invoice_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("invoices.id"), nullable=True)
+    clause_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("clauses.id"), nullable=True)
+    vendor_history_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("vendor_history.id"), nullable=True)
+    po_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("purchase_orders.id"), nullable=True)
+    vendor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("vendors.id"), nullable=True)
+    contract_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id"), nullable=True)
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("invoices.id"), nullable=True)
     signal_type: Mapped[str] = mapped_column(String)
     severity: Mapped[SeverityLevel] = mapped_column(SAEnum(SeverityLevel, name="severity_level"))
     description: Mapped[str] = mapped_column(Text)

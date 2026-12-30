@@ -7,8 +7,7 @@ STT/TTS itself):
 
   2. Statement Extraction: transcript -> factual claims
   3. Semantic Search: each claim -> best-matching clause (T-114, real
-     embedding_client.search_similar_clauses -- never the dead
-     similarity_search.py stub)
+     embedding_client.search_similar_clauses)
   4. Contradiction Check: claim + matched clause -> contradiction? explanation?
   5. Result assembly + demo_cache/audit_log write
 
@@ -30,9 +29,8 @@ from __future__ import annotations
 import json
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Optional
 
 import google.genai.types as genai_types
 from sqlalchemy import select
@@ -40,17 +38,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_log import ActorType
 from app.models.demo_cache import DemoCache
-from app.prompts.contradiction_check import InvalidContradictionOutput
 from app.prompts.contradiction_check import MODEL_NAME as CONTRADICTION_MODEL
 from app.prompts.contradiction_check import RESPONSE_SCHEMA as CONTRADICTION_RESPONSE_SCHEMA
 from app.prompts.contradiction_check import SYSTEM_PROMPT as CONTRADICTION_SYSTEM_PROMPT
-from app.prompts.contradiction_check import build_contradiction_prompt
+from app.prompts.contradiction_check import InvalidContradictionOutput, build_contradiction_prompt
 from app.prompts.contradiction_check import validate_response as validate_contradiction_response
-from app.prompts.statement_extraction import InvalidExtractionOutput
 from app.prompts.statement_extraction import MODEL_NAME as EXTRACTION_MODEL
 from app.prompts.statement_extraction import RESPONSE_SCHEMA as EXTRACTION_RESPONSE_SCHEMA
 from app.prompts.statement_extraction import SYSTEM_PROMPT as EXTRACTION_SYSTEM_PROMPT
-from app.prompts.statement_extraction import build_extraction_prompt
+from app.prompts.statement_extraction import InvalidExtractionOutput, build_extraction_prompt
 from app.prompts.statement_extraction import validate_response as validate_extraction_response
 from app.utils.audit_logger import log_action
 from app.utils.embedding_client import search_similar_clauses
@@ -69,7 +65,7 @@ class Contradiction:
     claim: str
     claim_type: str
     clause_id: str
-    section_number: Optional[str]
+    section_number: str | None
     clause_text: str
     explanation: str
     severity: str
@@ -80,8 +76,8 @@ class NegotiationSimResult:
     transcript: str
     contradiction_detected: bool
     contradictions: list[Contradiction] = field(default_factory=list)
-    alert_text: Optional[str] = None
-    audio_url: Optional[str] = None
+    alert_text: str | None = None
+    audio_url: str | None = None
 
 
 async def extract_claims(transcript: str) -> list[dict]:
@@ -111,7 +107,7 @@ async def extract_claims(transcript: str) -> list[dict]:
         return []
 
 
-async def check_contradiction(claim_text: str, section_number: Optional[str], clause_text: str) -> dict:
+async def check_contradiction(claim_text: str, section_number: str | None, clause_text: str) -> dict:
     """Falls back to contradiction=False on failure -- per this module's
     precision-over-recall design, an LLM failure must never surface as a
     false positive alert."""
@@ -222,7 +218,7 @@ async def cache_negotiation_sim_result(db: AsyncSession, result: NegotiationSimR
         "audio_url": result.audio_url,
         "cached": True,
     }
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     existing = (
         await db.execute(select(DemoCache).where(DemoCache.cache_key == CACHE_KEY))

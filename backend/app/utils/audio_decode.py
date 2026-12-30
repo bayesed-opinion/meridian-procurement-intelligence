@@ -4,14 +4,11 @@ than duplicated in each router -- both need exactly this, and stt.py
 deliberately doesn't parse file containers itself (see its own docstring).
 """
 
-import io
-
-import numpy as np
-import soundfile as sf
-from fastapi import HTTPException
-
 
 import subprocess
+
+from fastapi import HTTPException
+
 
 def decode_audio_file(content: bytes) -> tuple[bytes, int]:
     """
@@ -40,4 +37,4 @@ def decode_audio_file(content: bytes) -> tuple[bytes, int]:
     except Exception as exc:
         if isinstance(exc, HTTPException):
             raise exc
-        raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}")
+        raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}") from exc

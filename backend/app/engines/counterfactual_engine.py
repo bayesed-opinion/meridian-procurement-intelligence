@@ -6,12 +6,11 @@ on any single criterion that flips ranking between the winner and runner-up.
 """
 
 import uuid
-from typing import Optional, List, Dict, Any, Tuple
-from sqlalchemy import select, desc
+from typing import Any
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.vendor_score import VendorScore, Counterfactual
-from app.models.vendor import Vendor
+from app.models.vendor_score import Counterfactual
 from app.utils.audit_logger import log_action
 
 
@@ -20,10 +19,10 @@ def solve_counterfactual(
     runner_up_id: uuid.UUID,
     winner_name: str,
     runner_up_name: str,
-    winner_scores: Dict[str, float],
-    runner_up_scores: Dict[str, float],
-    criteria_weights: Optional[Dict[str, float]] = None,
-) -> Dict[str, Any]:
+    winner_scores: dict[str, float],
+    runner_up_scores: dict[str, float],
+    criteria_weights: dict[str, float] | None = None,
+) -> dict[str, Any]:
     """Calculate the minimum score delta on any single criterion that flips ranking between winner and runner-up."""
     # Default weights to 1.0 for each criterion
     all_criteria = list(set(list(winner_scores.keys()) + list(runner_up_scores.keys())))
@@ -113,9 +112,9 @@ def solve_counterfactual(
 async def compute_and_store_counterfactual(
     db: AsyncSession,
     tender_id: uuid.UUID,
-    ranked_vendors: List[Any],
-    criteria_weights: Optional[Dict[str, float]] = None,
-) -> Optional[Dict[str, Any]]:
+    ranked_vendors: list[Any],
+    criteria_weights: dict[str, float] | None = None,
+) -> dict[str, Any] | None:
     """Given ranked vendors for a tender, compute counterfactual and persist to DB."""
     if len(ranked_vendors) < 2:
         return None
@@ -181,10 +180,10 @@ async def compute_and_store_counterfactual(
 
 
 def recompute_slider_ranking(
-    vendors_data: List[Dict[str, Any]],
-    adjusted_scores: Dict[str, Dict[str, float]],
-    criteria_weights: Optional[Dict[str, float]] = None,
-) -> Dict[str, Any]:
+    vendors_data: list[dict[str, Any]],
+    adjusted_scores: dict[str, dict[str, float]],
+    criteria_weights: dict[str, float] | None = None,
+) -> dict[str, Any]:
     """Pure arithmetic recomputation of vendor rankings for interactive UI slider adjustments."""
     weights = criteria_weights or {}
     updated_vendors = []

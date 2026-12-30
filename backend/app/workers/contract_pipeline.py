@@ -107,7 +107,7 @@ async def run_extraction(contract_id: uuid.UUID) -> None:
             await db.commit()
             logger.warning(f"run_extraction: contract_id={contract_id} failed reason={exc}")
             return
-        except asyncio.TimeoutError:
+        except TimeoutError:
             contract.status = ContractStatus.error
             await db.commit()
             logger.warning(

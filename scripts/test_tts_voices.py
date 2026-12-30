@@ -34,9 +34,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from test_stt import normalize, word_error_rate  # noqa: E402
+
 from app.voice.stt import transcribe_audio  # noqa: E402
 from app.voice.tts import synthesize_speech  # noqa: E402
-from test_stt import normalize, word_error_rate  # noqa: E402
 
 TEST_SENTENCES = {
     "short": "This contract has three high-risk clauses. The most critical is an "

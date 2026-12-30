@@ -12,29 +12,27 @@ Usage:
     python scripts/demo_reset.py
 """
 
-import sys
-import os
 import asyncio
-import uuid
-from datetime import datetime, timezone, timedelta
-from decimal import Decimal
+import os
+import sys
+from datetime import UTC, datetime
 
 # Ensure backend is in python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
-from sqlalchemy import select, text
+from seed_database import PROJECT_ID, seed_database
+from sqlalchemy import select
+
 from app.database import async_session_maker
-from app.models.demo_cache import DemoCache
-from app.engines.invoice_reconciler import reconcile_invoices
-from app.engines.ghostpo_engine import compute_ghost_po_scores
-from app.engines.counterfactual_engine import solve_counterfactual, compute_and_store_counterfactual
 from app.engines.collusion_engine import analyze_collusion
-from seed_database import seed_database, TENDER_ID, BUILDCORP_ID, STEELPRO_ID, TECHVENTURES_ID, PROJECT_ID
+from app.engines.ghostpo_engine import compute_ghost_po_scores
+from app.engines.invoice_reconciler import reconcile_invoices
+from app.models.demo_cache import DemoCache
 
 
 async def pre_cache_demo_outputs(db):
     """Pre-cache known demo endpoints (T-309) for instant judging demo."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expires = now  # Expire immediately so live engine regenerates with real audio
 
     # 1. Dashboard summary cache

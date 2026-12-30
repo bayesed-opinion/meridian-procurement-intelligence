@@ -1,56 +1,32 @@
-# Backend Dependencies — Meridian
-# Core
-fastapi>=0.115.0
-uvicorn[standard]>=0.34.0
-python-multipart>=0.0.18
+# API and web server
+fastapi==0.170.1
+uvicorn[standard]==0.58.0
+python-multipart==0.0.37
 
 # Database
-sqlalchemy[asyncio]>=2.0.36
-asyncpg>=0.30.0
-pgvector>=0.3.6
-alembic>=1.14.0
-greenlet>=3.1.0
+sqlalchemy[asyncio]==2.1.10
+asyncpg==0.32.0
+pgvector==0.5.1
+alembic==1.20.1
+greenlet==3.5.6
 
-# Validation & Config
-pydantic>=2.10.0
-pydantic-settings>=2.7.0
+# Settings and sign-in
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-jose[cryptography]==3.5.0
+google-auth==2.63.7
+requests==2.34.2
 
-# Google Cloud / AI
-google-genai>=1.0.0
-google-auth>=2.23.0
-google-cloud-speech>=2.28.0  # only used for streaming STT (T-213 live mic) — see backend/app/voice/stt.py
-google-cloud-texttospeech>=2.24.0
-google-cloud-aiplatform>=1.75.0
+# Gemini and text to speech
+google-genai==3.12.0
+google-cloud-texttospeech==2.38.0
+httpx==0.29.0
 
-# Speech-to-Text (T-210) — faster-whisper "small" is the primary batch STT
-# engine (measured 91.4% accuracy on English vs. Google Cloud STT's 79.1% —
-# see scripts/test_stt.py / scripts/test_stt_local_models.py). Deploy target
-# (T-314) almost certainly has no GPU — installing plain `torch`/`torchaudio`
-# here (no --index-url) pulls the CPU wheel, which is what production wants;
-# the CUDA build used for local dev testing is a separate, much larger
-# install and should NOT be what ships.
-faster-whisper>=1.0.0
-torch>=2.9.0
-torchaudio>=2.9.0
+# Contract PDFs
+PyMuPDF==2.3
+pytesseract==0.3.13
+Pillow==13.0.0
 
-# Document Processing
-PyMuPDF>=1.25.0
-pytesseract>=0.3.13
-Pillow>=11.0.0
-
-# Data / Utilities
-python-dotenv>=1.0.1
-httpx>=0.28.0
-python-jose[cryptography]>=3.3.0
-passlib[bcrypt]>=1.7.4
-
-# Testing
-pytest>=8.3.0
-pytest-asyncio>=0.25.0
-httpx>=0.28.0
-
-# Graph analysis (T-305 collusion engine — Louvain clustering over the
-# vendor relationship graph)
-networkx
-numpy>=1.26.0
-soundfile>=0.12.0
+# Collusion graph
+networkx==3.7
+numpy==2.6.0

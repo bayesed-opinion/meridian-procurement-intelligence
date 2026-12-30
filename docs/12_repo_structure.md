@@ -83,7 +83,6 @@ meridian/
 │   │   │   ├── statement_extraction.py
 │   │   │   ├── contradiction_check.py
 │   │   │   ├── intent_detection.py
-│   │   │   ├── summarization.py
 │   │   │   ├── briefing.py
 │   │   │   └── voice_response.py
 │   │   │
@@ -189,7 +188,6 @@ meridian/
 │   │   ├── conmat_materials.pdf
 │   │   └── quickbuild_services.pdf
 │   ├── synthetic/                     # Generator scripts
-│   │   ├── generate_all.py
 │   │   ├── generate_contracts.py
 │   │   ├── generate_pos.py
 │   │   ├── generate_vendors.py
@@ -202,7 +200,6 @@ meridian/
 ├── scripts/
 │   ├── demo_reset.py                  # Full demo state reset
 │   ├── seed_database.py               # Load synthetic data
-│   ├── evaluate_accuracy.py           # Compare LLM vs ground truth
 │   └── generate_briefing.py           # Pre-generate dashboard briefing
 │
 ├── uploads/                           # Runtime file storage (gitignored)

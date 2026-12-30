@@ -31,8 +31,7 @@ export function RiskBar({
           className="h-full rounded-full transition-all duration-700 ease-spring"
           style={{
             width: `${fill}%`,
-            background: `linear-gradient(90deg, ${color}99, ${color})`,
-            boxShadow: `0 0 8px 0 ${color}80`,
+            background: color,
           }}
         />
       </div>

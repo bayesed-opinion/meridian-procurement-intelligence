@@ -1,9 +1,22 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Float, Text, ForeignKey, Index, CheckConstraint, UniqueConstraint, DateTime, func
-from sqlalchemy.orm import Mapped, mapped_column
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base
+
 
 class VendorScore(Base):
     __tablename__ = "vendor_scores"

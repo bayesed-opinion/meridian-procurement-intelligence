@@ -113,7 +113,7 @@ export const CollusionGraph = forwardRef<CollusionGraphHandle, CollusionGraphPro
       .force('collide', d3.forceCollide(28))
       .stop()
     return { simulation, simNodes, simLinks }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [nodes, edges])
 
   useEffect(() => {

@@ -24,7 +24,6 @@ from __future__ import annotations
 import json
 import uuid
 from dataclasses import dataclass, field
-from typing import Optional
 
 import google.genai.types as genai_types
 from sqlalchemy import select
@@ -39,18 +38,20 @@ from app.models.vendor_score import Counterfactual, VendorScore
 from app.prompts.intent_detection import (
     CONTEXT_TYPES,
     InvalidIntentOutput,
+    build_intent_prompt,
 )
 from app.prompts.intent_detection import MODEL_NAME as INTENT_MODEL
 from app.prompts.intent_detection import RESPONSE_SCHEMA as INTENT_RESPONSE_SCHEMA
 from app.prompts.intent_detection import SYSTEM_PROMPT as INTENT_SYSTEM_PROMPT
-from app.prompts.intent_detection import build_intent_prompt
 from app.prompts.intent_detection import validate_response as validate_intent_response
-from app.prompts.voice_response import InvalidVoiceResponseOutput
 from app.prompts.voice_response import MODEL_NAME as VOICE_RESPONSE_MODEL
 from app.prompts.voice_response import RESPONSE_SCHEMA as VOICE_RESPONSE_SCHEMA
 from app.prompts.voice_response import SYSTEM_PROMPT as VOICE_RESPONSE_SYSTEM_PROMPT
-from app.prompts.voice_response import build_response_prompt
-from app.prompts.voice_response import strip_citation_markers
+from app.prompts.voice_response import (
+    InvalidVoiceResponseOutput,
+    build_response_prompt,
+    strip_citation_markers,
+)
 from app.prompts.voice_response import validate_response as validate_voice_response
 from app.utils.embedding_client import search_similar_clauses
 from app.utils.llm_client import LLMCallFailed, call_with_retry, get_genai_client
@@ -184,7 +185,7 @@ async def _read_find_risk(db: AsyncSession, contract_id: uuid.UUID) -> dict:
 
 
 async def _read_explain_clause(
-    db: AsyncSession, context_type: str, context_id: Optional[uuid.UUID], entities: dict
+    db: AsyncSession, context_type: str, context_id: uuid.UUID | None, entities: dict
 ) -> dict:
     if context_type == "contract" and context_id is not None:
         clause_ref = entities.get("clause_reference")
@@ -202,7 +203,7 @@ async def _read_explain_clause(
         if clause is None:
             # No exact match (or no clause_reference at all, e.g. "what about
             # the payment terms?") -- fall back to real similarity search
-            # (T-114), never the dead similarity_search.py stub.
+            # (T-114).
             try:
                 matches = await search_similar_clauses(
                     db, clause_ref or "this clause", context_id, limit=1
@@ -304,7 +305,7 @@ async def _read_what_needs_attention(db: AsyncSession, limit: int = 5) -> dict:
 
 
 async def route_voice_query(
-    db: AsyncSession, transcript: str, context_type: str, context_id: Optional[uuid.UUID],
+    db: AsyncSession, transcript: str, context_type: str, context_id: uuid.UUID | None,
 ) -> VoiceQueryResult:
     """The whole T-212 pipeline minus STT/TTS (those are the caller's job --
     see api/voice.py): classify intent, read the relevant data (read-only),

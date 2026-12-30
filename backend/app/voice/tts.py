@@ -11,7 +11,6 @@ High-performance Google Cloud TTS integration with:
 import asyncio
 import hashlib
 import logging
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +38,10 @@ _client = None
 async def _get_fresh_token() -> str:
     """Fetch a fresh OAuth2 access token asynchronously using the ADC refresh_token.
     Falls back to google.auth if no refresh_token file is available."""
-    import json, os, httpx
+    import json
+    import os
+
+    import httpx
     adc_path = os.path.expanduser("~/.config/gcloud/application_default_credentials.json")
     if os.path.exists(adc_path):
         try:
@@ -61,7 +63,8 @@ async def _get_fresh_token() -> str:
         except Exception as e:
             logger.warning("Direct token refresh failed: %s", e)
     # Fallback: use google.auth (blocking, but rarely hit)
-    import google.auth, google.auth.transport.requests
+    import google.auth
+    import google.auth.transport.requests
     creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
     creds.refresh(google.auth.transport.requests.Request())
     return creds.token
@@ -73,6 +76,7 @@ async def _get_client():
     global _client
     if _client is None:
         import os
+
         from google.cloud import texttospeech
         from google.oauth2.credentials import Credentials
 
@@ -108,7 +112,7 @@ def _compute_cache_key(text: str, voice_name: str) -> str:
 async def synthesize_speech(
     text: str,
     voice_name: str = DEFAULT_VOICE_NAME,
-    cache_key: Optional[str] = None,
+    cache_key: str | None = None,
 ) -> bytes:
     """
     Synthesize `text` to MP3 audio bytes via Google Cloud TTS with in-memory caching

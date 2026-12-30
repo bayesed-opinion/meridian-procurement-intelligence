@@ -9,7 +9,7 @@ behavior, instead of each engine reimplementing it slightly differently.
 
 import asyncio
 import os
-from typing import Awaitable, Callable, TypeVar
+from collections.abc import Awaitable, Callable
 
 from google import genai
 
@@ -18,7 +18,6 @@ LLM_MAX_ATTEMPTS = 2  # 1 initial call + 1 retry
 
 _client: "genai.Client | None" = None
 
-T = TypeVar("T")
 
 
 def get_genai_client() -> "genai.Client":
@@ -36,14 +35,14 @@ class LLMCallFailed(Exception):
     catch this and apply their own fallback (unscored clause, score=0, etc.)."""
 
 
-async def call_with_retry(coro_fn: Callable[[], Awaitable[T]]) -> T:
+async def call_with_retry[T](coro_fn: Callable[[], Awaitable[T]]) -> T:
     """
     Run an async LLM call with an 8s timeout and 1 retry (2 attempts total).
     Raises LLMCallFailed if both attempts fail — callers decide the fallback,
     this helper never invents a default value.
     """
     last_error: Exception | None = None
-    for attempt in range(LLM_MAX_ATTEMPTS):
+    for _ in range(LLM_MAX_ATTEMPTS):
         try:
             return await asyncio.wait_for(coro_fn(), timeout=LLM_TIMEOUT_SECONDS)
         except Exception as e:  # noqa: BLE001 - genuinely want to retry on any failure

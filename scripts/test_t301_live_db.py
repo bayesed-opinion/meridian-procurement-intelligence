@@ -29,11 +29,12 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from sqlalchemy import select  # noqa: E402
-from app.database import async_session_maker  # noqa: E402
-from app.models.demo_cache import DemoCache  # noqa: E402
-from app.engines.negotiation_engine import run_negotiation_sim, cache_negotiation_sim_result  # noqa: E402
 from seed_database import CONTRACT_HIGH_ID  # noqa: E402
+from sqlalchemy import select  # noqa: E402
+
+from app.database import async_session_maker  # noqa: E402
+from app.engines.negotiation_engine import cache_negotiation_sim_result, run_negotiation_sim  # noqa: E402
+from app.models.demo_cache import DemoCache  # noqa: E402
 
 # BuildCorp clause 5.1 (real seeded text): "Payment terms shall be Net-60
 # from date of invoice submission..." -- ticket's own scripted claim ("we

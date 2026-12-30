@@ -1,7 +1,9 @@
 import uuid
-from typing import Any, List, Optional, Union
+from typing import Any
+
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models.audit_log import AuditLog, ActorType
+
+from app.models.audit_log import ActorType, AuditLog
 
 
 async def log_action(
@@ -11,7 +13,7 @@ async def log_action(
     action: str,
     actor: str = "ai",
     reasoning: str = "",
-    citations: Optional[Union[List[Any], dict]] = None,
+    citations: list[Any] | dict | None = None,
 ) -> AuditLog:
     """Centralized utility to log an audit action into the database."""
     if citations is None:

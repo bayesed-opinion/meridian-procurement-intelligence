@@ -1,8 +1,11 @@
 import uuid
-from sqlalchemy import String, Float, ForeignKey, Index, CheckConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+
+from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base
+
 
 class CollusionSignal(Base):
     __tablename__ = "collusion_signals"

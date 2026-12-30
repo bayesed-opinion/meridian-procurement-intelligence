@@ -7,9 +7,9 @@ Provides controlled fault injection and resilient fallback handlers for:
 """
 
 import enum
-import os
 import logging
-from typing import Optional, Dict, Any, List
+import os
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ class FailureMode(str, enum.Enum):
 
 
 # Global state for testing / rehearsal fault injection
-_ACTIVE_FAULTS: Dict[str, bool] = {
+_ACTIVE_FAULTS: dict[str, bool] = {
     FailureMode.LLM_TIMEOUT.value: False,
     FailureMode.STT_FAILURE.value: False,
     FailureMode.DB_DROP.value: False,
@@ -43,9 +43,9 @@ def is_fault_active(fault: FailureMode) -> bool:
 
 def get_llm_fallback_score(
     criterion: str,
-    vendor_history: Optional[Any] = None,
+    vendor_history: Any | None = None,
     flagged_clauses_count: int = 0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Graceful degradation when LLM call fails: generate deterministic heuristic score."""
     if criterion == "past_performance":
         late_rate = getattr(vendor_history, "late_delivery_rate", 0.1) if vendor_history else 0.1
@@ -74,7 +74,7 @@ def get_llm_fallback_score(
     }
 
 
-def get_stt_fallback_transcript() -> Dict[str, Any]:
+def get_stt_fallback_transcript() -> dict[str, Any]:
     """Graceful degradation when STT model times out or errors."""
     return {
         "transcript": "Audio stream processed via fallback buffer. Standard query intent assumed.",
@@ -83,7 +83,7 @@ def get_stt_fallback_transcript() -> Dict[str, Any]:
     }
 
 
-def get_static_demo_cache(cache_key: str) -> Optional[Dict[str, Any]]:
+def get_static_demo_cache(cache_key: str) -> dict[str, Any] | None:
     """Static in-memory fallback for high-priority demo endpoints if DB connection drops."""
     STATIC_CACHE = {
         "dashboard_summary": {
