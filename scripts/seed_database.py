@@ -24,10 +24,10 @@ Usage:
 """
 
 import asyncio
-import uuid
-import sys
 import os
-from datetime import datetime, date, timedelta, timezone
+import sys
+import uuid
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -35,11 +35,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.utils.embedding_client import embed_text
 from app.utils.llm_client import LLMCallFailed
-
 
 # ─── Fixed UUIDs for deterministic seeding ───
 PROJECT_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
@@ -65,7 +64,7 @@ VH_TECHVENTURES_ID = uuid.UUID("30000000-0000-0000-0000-000000000003")
 VH_CONCRETEWORKS_ID = uuid.UUID("30000000-0000-0000-0000-000000000004")
 VH_ELECTRAPOWER_ID = uuid.UUID("30000000-0000-0000-0000-000000000005")
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 
 
 async def seed_database():
@@ -520,7 +519,7 @@ async def seed_database():
             print(f"✅ Risk signals seeded ({risk_signal_counter})")
 
         print("\n🎉 Database seeding complete!")
-        print(f"   Project: Metro Line Phase-2 Expansion")
+        print("   Project: Metro Line Phase-2 Expansion")
         print(f"   Vendors: 5 | Contracts: 3 | POs: {len(po_data)} | Invoices: {len(invoices)}")
         print(f"   Clauses: {len(clauses)} | Risk Signals: {risk_signal_counter}")
 

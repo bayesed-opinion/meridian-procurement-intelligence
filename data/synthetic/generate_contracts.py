@@ -153,7 +153,7 @@ class PDFWriter:
 
         def draw_row(cells, font):
             x = MARGIN_X
-            for cell, w in zip(cells, col_widths):
+            for cell, w in zip(cells, col_widths, strict=False):
                 text = str(cell)
                 max_chars = max(1, w // 5)
                 if len(text) > max_chars:
@@ -1011,7 +1011,7 @@ def main():
          techventures_blocks(), "TechVentures Engineering", "low", None),
     ]
 
-    for filename, title_lines, blocks, vendor, risk_band, note in jobs:
+    for filename, title_lines, blocks, vendor, risk_band, _note in jobs:
         path, planted, pages = render_document(filename, title_lines[0], title_lines, blocks)
         (UPLOADS_DIR / filename).write_bytes(path.read_bytes())
         manifest["contracts"].append({

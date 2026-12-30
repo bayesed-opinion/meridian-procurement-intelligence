@@ -1,27 +1,27 @@
 import uuid
-from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Depends, Query, Body
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Body, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import select, desc
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models.ghost_po import GhostPOScore
-from app.models.purchase_order import PurchaseOrder, Invoice
-from app.models.vendor import Vendor
 from app.engines.ghostpo_engine import compute_ghost_po_scores
+from app.models.ghost_po import GhostPOScore
+from app.models.purchase_order import Invoice, PurchaseOrder
+from app.models.vendor import Vendor
 
 router = APIRouter()
 
 
 class AnalyzeRequest(BaseModel):
-    project_id: Optional[uuid.UUID] = None
+    project_id: uuid.UUID | None = None
 
 
 @router.post("/analyze")
 async def analyze_ghostpo(
-    payload: Optional[AnalyzeRequest] = Body(default=None),
+    payload: AnalyzeRequest | None = Body(default=None),
     db: AsyncSession = Depends(get_db),
 ):
     """Recompute Ghost PO risk scores and return ranked watchlist."""
@@ -31,7 +31,7 @@ async def analyze_ghostpo(
 
     return {
         "watchlist": watchlist,
-        "computed_at": datetime.now(timezone.utc).isoformat(),
+        "computed_at": datetime.now(UTC).isoformat(),
     }
 
 
@@ -58,7 +58,7 @@ async def get_watchlist(
         await db.commit()
         return {
             "watchlist": watchlist,
-            "computed_at": datetime.now(timezone.utc).isoformat(),
+            "computed_at": datetime.now(UTC).isoformat(),
         }
 
     watchlist = []
@@ -83,14 +83,14 @@ async def get_watchlist(
 
     return {
         "watchlist": watchlist,
-        "computed_at": datetime.now(timezone.utc).isoformat(),
+        "computed_at": datetime.now(UTC).isoformat(),
     }
 
 
 @router.get("/invoices")
 async def get_invoices(
-    po_id: Optional[str] = Query(None),
-    vendor_id: Optional[str] = Query(None),
+    po_id: str | None = Query(None),
+    vendor_id: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
     """Fetch invoices optionally filtered by po_id or vendor_id."""

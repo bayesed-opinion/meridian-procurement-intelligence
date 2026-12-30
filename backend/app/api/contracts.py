@@ -3,7 +3,6 @@
 import re
 import uuid
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
@@ -14,8 +13,7 @@ from app.config import settings
 from app.constants import DEMO_ORG_ID, DEMO_PROJECT_ID
 from app.database import get_db
 from app.models.clause import Clause
-from app.models.contract import Contract
-from app.models.contract import ContractStatus
+from app.models.contract import Contract, ContractStatus
 from app.models.project import Project
 from app.models.vendor import Vendor
 from app.schemas.contracts import (
@@ -28,6 +26,7 @@ from app.schemas.contracts import (
     ContractUploadResponse,
     TopDriver,
 )
+from app.utils.uploads import MAX_CONTRACT_BYTES, read_limited
 from app.workers.contract_pipeline import run_extraction
 
 router = APIRouter()
@@ -124,7 +123,7 @@ async def upload_contract(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ) -> ContractUploadResponse:
-    content = await file.read()
+    content = await read_limited(file, MAX_CONTRACT_BYTES)
 
     if not _is_valid_pdf(file.filename or "", content):
         raise HTTPException(status_code=400, detail="Invalid file: must be a PDF")
@@ -162,7 +161,7 @@ async def _get_contract_or_404(db: AsyncSession, contract_id: uuid.UUID) -> Cont
 _SECTION_NUMBER_RE = re.compile(r"^([A-Z]|\d{1,2})\.(\d{1,2})$")
 
 
-def _clause_sort_key(page: int, section_number: Optional[str]) -> tuple:
+def _clause_sort_key(page: int, section_number: str | None) -> tuple:
     """Natural reading order: by page, then by parsed section number
     (numeric sections before lettered ones, both compared numerically).
     Clauses with a missing or unparseable section_number sort last on

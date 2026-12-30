@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom'
 import { ShieldCheck, Loader2 } from 'lucide-react'
+import { USE_MOCK } from '@/api/client'
 import { useAuth } from '@/lib/auth'
 
 function GoogleMark() {
@@ -98,9 +99,13 @@ export default function Login() {
             {isAuthenticating ? (
               <Loader2 size={17} className="animate-spin" />
             ) : (
-              <GoogleMark />
+              !USE_MOCK && <GoogleMark />
             )}
-            {isAuthenticating ? 'Verifying credentials…' : 'Sign in with Google'}
+            {isAuthenticating
+              ? 'Verifying credentials…'
+              : USE_MOCK
+                ? 'Open with demo data'
+                : 'Sign in with Google'}
           </button>
 
           {error && (

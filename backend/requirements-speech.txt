@@ -1,0 +1,5 @@
+# Speech to text. Large download, needed only for voice questions and the negotiation check.
+faster-whisper==1.2.1
+torch==2.16.0
+torchaudio==2.11.1
+google-cloud-speech==2.41.0

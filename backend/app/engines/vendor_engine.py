@@ -24,7 +24,6 @@ import asyncio
 import json
 import uuid
 from dataclasses import dataclass, field
-from typing import Optional
 
 from google.genai import types
 from sqlalchemy import select
@@ -60,8 +59,8 @@ class CriterionScore:
     criterion: str
     score: float
     reasoning: str
-    cited_clause_id: Optional[uuid.UUID]
-    confidence: Optional[str]  # None for local_preference (not an LLM judgment)
+    cited_clause_id: uuid.UUID | None
+    confidence: str | None  # None for local_preference (not an LLM judgment)
 
 
 @dataclass
@@ -91,7 +90,7 @@ def compute_local_preference(vendor: Vendor) -> tuple[float, str]:
     return 0.0, "Registered address is outside the project region."
 
 
-async def _load_vendor_history(vendor_id: uuid.UUID, db: AsyncSession) -> Optional[VendorHistory]:
+async def _load_vendor_history(vendor_id: uuid.UUID, db: AsyncSession) -> VendorHistory | None:
     stmt = select(VendorHistory).where(VendorHistory.vendor_id == vendor_id).limit(1)
     return (await db.execute(stmt)).scalars().first()
 
@@ -108,8 +107,8 @@ async def _load_flagged_clauses(vendor_id: uuid.UUID, db: AsyncSession) -> list[
     return list((await db.execute(stmt)).scalars().all())
 
 
-def _build_data_block(criterion: str, vendor_history: Optional[VendorHistory],
-                       flagged_clauses: list[Clause]) -> Optional[str]:
+def _build_data_block(criterion: str, vendor_history: VendorHistory | None,
+                       flagged_clauses: list[Clause]) -> str | None:
     """Returns None when there isn't enough data to even attempt this criterion."""
     if criterion == "contract_terms":
         clauses_payload = [
@@ -136,7 +135,7 @@ def _build_data_block(criterion: str, vendor_history: Optional[VendorHistory],
 
 
 async def _grade_criterion(vendor_name: str, criterion: str,
-                            vendor_history: Optional[VendorHistory],
+                            vendor_history: VendorHistory | None,
                             flagged_clauses: list[Clause]) -> CriterionScore:
     data_block = _build_data_block(criterion, vendor_history, flagged_clauses)
     if data_block is None:

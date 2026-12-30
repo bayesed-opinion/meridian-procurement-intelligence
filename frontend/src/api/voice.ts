@@ -47,6 +47,7 @@ export async function queryVoice(
     throw new Error("Couldn't reach the Meridian backend. Is the server running?")
   }
 
+  if (res.status === 401) throw new Error('Your session has ended. Sign in again.')
   if (!res.ok) {
     // Preserve whatever the backend actually said (e.g. "No speech detected
     // in audio", or an FFmpeg/decode failure) instead of a generic message

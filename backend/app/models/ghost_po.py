@@ -1,9 +1,12 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Float, ForeignKey, DateTime, Index, CheckConstraint, func
+
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Index, func
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+
 from app.models.base import Base
+
 
 class GhostPOScore(Base):
     __tablename__ = "ghost_po_scores"

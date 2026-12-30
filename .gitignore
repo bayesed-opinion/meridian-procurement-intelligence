@@ -30,3 +30,9 @@ backend/uploads/*
 # Credentials (NEVER commit these)
 credentials/
 *.json.key
+
+# Local files
+.vscode/
+*.db
+.ruff_cache/
+.pytest_cache/

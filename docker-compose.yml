@@ -1,4 +1,3 @@
-version: '3.8'
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -17,15 +16,19 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://meridian:password@db:5432/meridian
+    volumes:
+      - ./data:/data:ro
     depends_on:
       - db
 
   frontend:
     build: ./frontend
     ports:
-      - "5173:5173"
+      - "3000:3000"
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - VITE_API_BASE_URL=http://localhost:8000/api/v1
     depends_on:
       - backend
 

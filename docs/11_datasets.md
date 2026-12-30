@@ -201,7 +201,7 @@ For each sample contract, a manifest file documents the "correct" classification
 }
 ```
 
-### Evaluation Script
+### Evaluation Script (planned, not written)
 ```python
 # scripts/evaluate_accuracy.py
 def evaluate_contract(contract_id):
@@ -241,7 +241,7 @@ def evaluate_contract(contract_id):
 
 ## 7. SYNTHETIC DATA GENERATION
 
-### Generator Script: `data/synthetic/generate_all.py`
+### Generator Script (planned; run the separate `data/synthetic/generate_*.py` scripts instead)
 
 ```python
 """

@@ -41,15 +41,20 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
+from seed_database import (  # noqa: E402
+    BUILDCORP_ID,
+    CONTRACT_HIGH_ID,
+    PROJECT_ID,
+    STEELPRO_ID,
+    TENDER_ID,
+    seed_database,
+)
+
 from app.database import async_session_maker  # noqa: E402
+from app.engines.counterfactual_engine import compute_and_store_counterfactual  # noqa: E402
 from app.engines.ghostpo_engine import compute_ghost_po_scores  # noqa: E402
 from app.engines.vendor_engine import compare_vendors as run_compare_vendors  # noqa: E402
-from app.engines.counterfactual_engine import compute_and_store_counterfactual  # noqa: E402
 from app.voice.intent_router import route_voice_query  # noqa: E402
-from seed_database import (  # noqa: E402
-    seed_database, PROJECT_ID, TENDER_ID, CONTRACT_HIGH_ID,
-    BUILDCORP_ID, STEELPRO_ID,
-)
 
 
 async def setup_real_data():

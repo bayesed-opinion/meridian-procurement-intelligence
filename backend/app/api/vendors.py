@@ -1,26 +1,25 @@
 import uuid
-from typing import Optional
-from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlalchemy import select, desc
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_db
-from app.models.vendor_score import VendorScore, Counterfactual
-from app.models.vendor import Vendor
-from app.engines.vendor_engine import compare_vendors as run_compare_vendors
 from app.engines.counterfactual_engine import (
     compute_and_store_counterfactual,
     recompute_slider_ranking,
-    solve_counterfactual,
 )
+from app.engines.vendor_engine import compare_vendors as run_compare_vendors
+from app.models.vendor import Vendor
+from app.models.vendor_score import Counterfactual, VendorScore
 from app.schemas.vendors import (
+    CounterfactualOut,
     CriterionScoreOut,
+    RecomputeCounterfactualRequest,
     VendorCompareRequest,
     VendorCompareResponse,
     VendorCompareResult,
     VendorListItem,
-    CounterfactualOut,
-    RecomputeCounterfactualRequest,
 )
 
 router = APIRouter()

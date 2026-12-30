@@ -1,10 +1,10 @@
 """Tests for Counterfactual Engine (T-208)."""
 
-import pytest
 import uuid
+
 from app.engines.counterfactual_engine import (
-    solve_counterfactual,
     recompute_slider_ranking,
+    solve_counterfactual,
 )
 
 

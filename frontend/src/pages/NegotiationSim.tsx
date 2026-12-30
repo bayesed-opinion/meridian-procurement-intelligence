@@ -4,8 +4,11 @@ import { Phone, Play, RotateCw, Volume2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { DemoBadge } from '@/components/ui/DemoBadge'
 import { AlertCard } from '@/components/ui/AlertCard'
 import { SCRIPTED_TRANSCRIPT, CONTRADICTION_DELAY_MS, MOCK_NEGOTIATION_RESULT } from '@/api/mocks'
+import { loadAudio } from '@/api/audio'
+import { USE_MOCK } from '@/api/client'
 import { runNegotiationSim } from '@/api/negotiationSim'
 import type { NegotiationSimResult } from '@/api/types'
 import { useAudio } from '@/hooks/useAudio'
@@ -31,6 +34,7 @@ export default function NegotiationSim() {
     { speaker: string; words: string[] }[]
   >([])
   const [simResult, setSimResult] = useState<NegotiationSimResult | null>(null)
+  const [isExample, setIsExample] = useState(USE_MOCK)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const lineAudio = useAudio()
   const alertAudio = useAudio()
@@ -56,12 +60,16 @@ export default function NegotiationSim() {
     setState('playing')
     setSimResult(null)
     
-    // Fetch real or mocked result. No cached result yet (e.g. the live
-    // engine has never run this session) must never break the scripted
-    // transcript/contradiction beat below -- that's this page's whole
-    // purpose as the no-voice-required fallback -- so fall back to the
-    // canned demo data instead of leaving the promise unhandled.
-    const result = await runNegotiationSim().catch(() => MOCK_NEGOTIATION_RESULT)
+    // The backend keeps the last contradiction check for a day. Without one,
+    // the page shows an example and labels it as demo data.
+    let result: NegotiationSimResult
+    try {
+      result = await runNegotiationSim()
+      setIsExample(USE_MOCK)
+    } catch {
+      result = MOCK_NEGOTIATION_RESULT
+      setIsExample(true)
+    }
     setSimResult(result)
 
     let cumulativeDelay = 0
@@ -101,10 +109,9 @@ export default function NegotiationSim() {
       // or a run where TTS itself failed), the card still renders from
       // alert text alone, same graceful degradation as everywhere else.
       if (result.audio_url) {
-        const backendOrigin = (
-          import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1'
-        ).replace(/\/api\/v1$/, '')
-        alertAudio.play(`${backendOrigin}${result.audio_url}`)
+        loadAudio(result.audio_url)
+          .then((url) => alertAudio.play(url))
+          .catch(() => {})
       }
     }, CONTRADICTION_DELAY_MS)
     timers.current.push(contradictionTimer)
@@ -117,7 +124,7 @@ export default function NegotiationSim() {
       <PageHeader
         eyebrow="Continuous · Mode 2"
         title="Negotiation Simulator"
-        description="Scripted vendor call — the vendor's lines are real synthesized speech, and the contradiction check runs live against the signed BuildCorp contract. The call script itself is fixed (not a live conversation), but nothing you hear or see is hardcoded output."
+        description="A scripted vendor call. The result shown is the last check of a vendor claim against the BuildCorp contract."
         actions={
           <Button
             variant="primary"
@@ -166,6 +173,7 @@ export default function NegotiationSim() {
             state !== 'contradiction' && 'items-center justify-center'
           )}
         >
+          {state === 'contradiction' && isExample && !USE_MOCK && <DemoBadge />}
           {state === 'contradiction' && contradiction ? (
             <AlertCard
               title="CONTRADICTION DETECTED"

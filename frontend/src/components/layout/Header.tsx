@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Search, ScrollText, Sun, Moon, LogOut, ChevronDown } from 'lucide-react'
 import { NAV_ITEMS } from '@/lib/constants'
+import { USE_MOCK } from '@/api/client'
+import { DemoBadge } from '@/components/ui/DemoBadge'
 import { useAuth } from '@/lib/auth'
 import { useTheme } from '@/context/ThemeContext'
 
@@ -37,6 +39,7 @@ export function Header() {
         Procurement Console
         <span className="text-text-muted">/</span>
         <span className="text-text-primary">{moduleLabel(location.pathname)}</span>
+        {USE_MOCK && <DemoBadge />}
       </div>
 
       <div className="flex items-center gap-1.5">

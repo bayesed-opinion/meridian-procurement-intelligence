@@ -1,7 +1,7 @@
 import uuid
-from typing import Optional
+
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func, desc
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -16,10 +16,10 @@ router = APIRouter()
 @router.get("/all/")
 @router.get("/all/{entity_id}")
 async def get_all_audit_logs(
-    entity_id: Optional[str] = None,
+    entity_id: str | None = None,
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=200),
-    action_filter: Optional[str] = None,
+    action_filter: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     """Fetch audit logs across all entities or filtered by entity_id/action."""
@@ -71,10 +71,10 @@ async def get_all_audit_logs(
 @router.get("/{entity_type}/{entity_id}")
 async def get_audit_logs_for_entity(
     entity_type: str,
-    entity_id: Optional[str] = None,
+    entity_id: str | None = None,
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=200),
-    action_filter: Optional[str] = None,
+    action_filter: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     """Fetch complete cited audit trail for a specific entity type and entity ID."""

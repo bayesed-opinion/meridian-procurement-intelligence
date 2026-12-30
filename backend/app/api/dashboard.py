@@ -7,14 +7,14 @@ around it, not a second implementation.
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_db, async_session
+from app.database import async_session, get_db
 from app.engines.briefing_engine import AUDIO_OUTPUT_DIR, CACHE_KEY, generate_and_cache_briefing
 from app.models.demo_cache import DemoCache
 
@@ -49,7 +49,7 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
         await db.execute(select(DemoCache).where(DemoCache.cache_key == CACHE_KEY))
     ).scalar_one_or_none()
 
-    if cached is not None and cached.expires_at > datetime.now(timezone.utc):
+    if cached is not None and cached.expires_at > datetime.now(UTC):
         # Fresh cache — return immediately.
         return cached.response_data
 

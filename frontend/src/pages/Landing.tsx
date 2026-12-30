@@ -26,7 +26,7 @@ function GridTrailCanvas() {
     const cols = Math.ceil(width / GRID_SIZE) + 1
     const rows = Math.ceil(height / GRID_SIZE) + 1
     let cells = new Float32Array(cols * rows)
-    let pointer = { x: -1000, y: -1000, active: false }
+    const pointer = { x: -1000, y: -1000, active: false }
 
     const setSize = () => {
       width = window.innerWidth
@@ -92,7 +92,7 @@ function GridTrailCanvas() {
       for (let row = 0; row < r; row++) {
         for (let col = 0; col < c; col++) {
           const idx = row * c + col
-          let glow = cells[idx]
+          const glow = cells[idx]
           
           if (glow > 0.01) {
             ctx.fillStyle = isLight ? `rgba(6, 182, 212, ${glow * 0.1})` : `rgba(6, 182, 212, ${glow * 0.15})` // Cyan glow cell

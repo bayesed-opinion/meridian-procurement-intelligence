@@ -1,13 +1,19 @@
 """Clause model — segmented contract clause with pgvector embeddings."""
 
-import uuid
 import enum
-from typing import Optional
-from sqlalchemy import String, Text, Integer, ForeignKey, Index, CheckConstraint, Enum as SAEnum
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID
+import uuid
+from typing import TYPE_CHECKING
+
 from pgvector.sqlalchemy import Vector
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.contract import Contract
 
 
 class RiskTier(str, enum.Enum):
@@ -28,19 +34,19 @@ class Clause(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id"))
-    section_number: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    section_number: Mapped[str | None] = mapped_column(String, nullable=True)
     page: Mapped[int] = mapped_column(Integer)
     text_content: Mapped[str] = mapped_column(Text)
-    category: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    category: Mapped[str | None] = mapped_column(String, nullable=True)
     risk_tier: Mapped[RiskTier] = mapped_column(
         SAEnum(RiskTier, name="risk_tier"), default=RiskTier.unscored
     )
-    explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    confidence: Mapped[Optional[ConfidenceLevel]] = mapped_column(
+    explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[ConfidenceLevel | None] = mapped_column(
         SAEnum(ConfidenceLevel, name="confidence_level"), nullable=True
     )
     embedding_vector = mapped_column(Vector(768), nullable=True)
-    llm_model_version: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    llm_model_version: Mapped[str | None] = mapped_column(String, nullable=True)
 
     # Relationships
     contract: Mapped["Contract"] = relationship("Contract", back_populates="clauses")

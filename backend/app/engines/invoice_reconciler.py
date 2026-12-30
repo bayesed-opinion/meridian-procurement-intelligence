@@ -7,19 +7,20 @@ Performs automated 3-way check on unreconciled invoices:
 Writes resulting risk_signals and audit_logs.
 """
 
-import uuid
 import re
-from datetime import datetime, timezone, date
+import uuid
+from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Optional, List, Dict, Any, Tuple
-from sqlalchemy import select, and_
+from typing import Any
+
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
-    PurchaseOrder,
-    Invoice,
-    Contract,
     Clause,
+    Contract,
+    Invoice,
+    PurchaseOrder,
     RiskSignal,
     RiskSourceType,
     SeverityLevel,
@@ -32,7 +33,7 @@ def check_amount_mismatch(
     invoice_amount: float,
     po_value: float,
     threshold: float = 0.05,
-) -> Tuple[bool, Optional[str], float]:
+) -> tuple[bool, str | None, float]:
     """Check if invoice amount deviates from PO value by more than threshold percentage."""
     if po_value <= 0:
         return False, None, 0.0
@@ -51,7 +52,7 @@ def check_late_submission(
     submitted_at: datetime,
     expected_delivery_date: date,
     threshold_days: int = 30,
-) -> Tuple[bool, Optional[str], int]:
+) -> tuple[bool, str | None, int]:
     """Check if invoice submission is more than threshold_days after expected delivery date."""
     if not submitted_at or not expected_delivery_date:
         return False, None, 0
@@ -67,8 +68,8 @@ def check_late_submission(
 
 def check_terms_mismatch(
     invoice_terms: str,
-    clause_text: Optional[str],
-) -> Tuple[bool, Optional[str]]:
+    clause_text: str | None,
+) -> tuple[bool, str | None]:
     """Check if invoice payment terms conflict with contract payment terms clause."""
     if not invoice_terms or not clause_text:
         return False, None
@@ -96,11 +97,11 @@ def check_terms_mismatch(
 
 async def reconcile_invoices(
     db: AsyncSession,
-    po_id: Optional[uuid.UUID] = None,
-    vendor_id: Optional[uuid.UUID] = None,
-) -> Dict[str, Any]:
+    po_id: uuid.UUID | None = None,
+    vendor_id: uuid.UUID | None = None,
+) -> dict[str, Any]:
     """Reconcile unreconciled invoices and generate risk_signals and audit_logs."""
-    query = select(Invoice).where(Invoice.reconciled == False)
+    query = select(Invoice).where(Invoice.reconciled.is_(False))
     if po_id:
         query = query.where(Invoice.po_id == po_id)
     if vendor_id:
@@ -110,7 +111,7 @@ async def reconcile_invoices(
     invoices = result.scalars().all()
 
     processed_count = 0
-    signals_created: List[RiskSignal] = []
+    signals_created: list[RiskSignal] = []
 
     for invoice in invoices:
         # Load linked PurchaseOrder
@@ -177,7 +178,7 @@ async def reconcile_invoices(
         invoice.mismatch_type = primary_mismatch
         invoice.mismatch_delta = max_delta
         invoice.reconciled = True
-        invoice.reconciled_at = datetime.now(timezone.utc)
+        invoice.reconciled_at = datetime.now(UTC)
 
         # Generate Risk Signals for mismatches
         if is_amount_mismatch:

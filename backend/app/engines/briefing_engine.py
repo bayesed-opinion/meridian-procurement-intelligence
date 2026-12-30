@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import google.genai.types as genai_types
@@ -190,7 +190,7 @@ async def generate_and_cache_briefing(db: AsyncSession) -> dict:
     top_pos = await _top_pos_for_briefing(db, TOP_N_FOR_BRIEFING)
     briefing_text = await _generate_briefing_text(top_pos, cards)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     AUDIO_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     audio_filename = f"{uuid.uuid4()}.mp3"
     audio_path = AUDIO_OUTPUT_DIR / audio_filename

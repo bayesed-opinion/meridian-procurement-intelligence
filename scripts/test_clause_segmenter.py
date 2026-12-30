@@ -29,9 +29,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "data" / "synthetic"))
 
+import generate_contracts as gc  # noqa: E402
+
 from app.utils.clause_segmenter import segment_contract_text  # noqa: E402
 from app.utils.pdf_extractor import extract_text  # noqa: E402
-import generate_contracts as gc  # noqa: E402
 
 CONTRACTS = [
     ("BuildCorp_Structural_Contract_2026.pdf", gc.buildcorp_blocks),
@@ -108,7 +109,7 @@ async def test_llm_fallback():
         "discussions on the subject matter."
     )
     clauses = await segment_contract_text(messy_text)
-    print(f"  input: no 'N.N' numbering at all, 3 lettered sub-paragraphs")
+    print("  input: no 'N.N' numbering at all, 3 lettered sub-paragraphs")
     print(f"  got {len(clauses)} clause(s) via LLM fallback:")
     for c in clauses:
         preview = c.text_content[:100].replace("\n", " ")

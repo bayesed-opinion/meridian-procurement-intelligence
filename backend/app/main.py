@@ -1,21 +1,25 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-import logging
 import json
+import logging
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
 from app.api import (
-    health_router,
+    audit_router,
+    auth_router,
+    collusion_router,
     contracts_router,
+    dashboard_router,
     ghostpo_router,
+    health_router,
     invoices_router,
+    negotiation_router,
     vendors_router,
     voice_router,
-    negotiation_router,
-    collusion_router,
-    audit_router,
-    dashboard_router,
-    auth_router,
 )
+from app.api.auth_deps import get_current_user
 from app.config import settings
+
 
 class JsonFormatter(logging.Formatter):
     def format(self, record):
@@ -61,8 +65,9 @@ async def startup_event():
     # takes ~6s and, without this, the first request(s) after any restart
     # can silently return empty transcripts. See backend/app/voice/stt.py
     # module docstring ("COLD-START PITFALL") for the full story.
-    from app.voice.stt import preload_model
     import asyncio
+
+    from app.voice.stt import preload_model
     asyncio.create_task(preload_model())
     logger.info("STT model preloading in background.")
 
@@ -76,16 +81,16 @@ async def startup_event():
     asyncio.create_task(_background_refresh())
     logger.info("Dashboard briefing pre-warm started in background.")
 
+signed_in = [Depends(get_current_user)]
+
 app.include_router(health_router, prefix="/api/v1")
-app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"])
-app.include_router(ghostpo_router, prefix="/api/v1/ghostpo", tags=["GhostPO"])
-app.include_router(invoices_router, prefix="/api/v1/invoices", tags=["Invoices"])
-app.include_router(vendors_router, prefix="/api/v1/vendors", tags=["Vendors"])
-app.include_router(voice_router, prefix="/api/v1/voice", tags=["Voice"])
-app.include_router(negotiation_router, prefix="/api/v1/negotiation-sim", tags=["Negotiation"])
-app.include_router(collusion_router, prefix="/api/v1/collusion", tags=["Collusion"])
-app.include_router(audit_router, prefix="/api/v1/audit", tags=["Audit"])
-app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["Dashboard"])
+app.include_router(contracts_router, prefix="/api/v1/contracts", tags=["Contracts"], dependencies=signed_in)
+app.include_router(ghostpo_router, prefix="/api/v1/ghostpo", tags=["GhostPO"], dependencies=signed_in)
+app.include_router(invoices_router, prefix="/api/v1/invoices", tags=["Invoices"], dependencies=signed_in)
+app.include_router(vendors_router, prefix="/api/v1/vendors", tags=["Vendors"], dependencies=signed_in)
+app.include_router(voice_router, prefix="/api/v1/voice", tags=["Voice"], dependencies=signed_in)
+app.include_router(negotiation_router, prefix="/api/v1/negotiation-sim", tags=["Negotiation"], dependencies=signed_in)
+app.include_router(collusion_router, prefix="/api/v1/collusion", tags=["Collusion"], dependencies=signed_in)
+app.include_router(audit_router, prefix="/api/v1/audit", tags=["Audit"], dependencies=signed_in)
+app.include_router(dashboard_router, prefix="/api/v1/dashboard", tags=["Dashboard"], dependencies=signed_in)
 app.include_router(auth_router, prefix="/api/v1", tags=["Auth"])
-
-

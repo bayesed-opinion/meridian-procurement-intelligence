@@ -24,9 +24,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
 from sqlalchemy import select  # noqa: E402
+
 from app.database import async_session_maker  # noqa: E402
+from app.engines.briefing_engine import CACHE_KEY, generate_and_cache_briefing  # noqa: E402
 from app.models.demo_cache import DemoCache  # noqa: E402
-from app.engines.briefing_engine import generate_and_cache_briefing, CACHE_KEY  # noqa: E402
 
 
 async def main():

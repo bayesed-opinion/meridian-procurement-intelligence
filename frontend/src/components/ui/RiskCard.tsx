@@ -17,7 +17,7 @@ export function RiskCard({ tier }: { tier: RiskTier | string }) {
       style={{
         color,
         background: TIER_BG[tier] ?? TIER_BG.none,
-        boxShadow: `0 0 0 1px ${color}33`,
+        boxShadow: `0 0 0 1px color-mix(in srgb, ${color} 20%, transparent)`,
       }}
     >
       {tier === 'high' && (

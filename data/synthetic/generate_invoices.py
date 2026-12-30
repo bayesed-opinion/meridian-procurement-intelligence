@@ -91,13 +91,13 @@ def generate_invoices(seed: int = 42) -> list[dict]:
     vendor_names_by_id = _load_vendor_names_by_id()
     invoices = []
 
-    for po_number, multiplier in zip(BUILDCORP_OVERAGE_POS, OVERAGE_MULTIPLIERS):
+    for po_number, multiplier in zip(BUILDCORP_OVERAGE_POS, OVERAGE_MULTIPLIERS, strict=False):
         po = pos_by_number[po_number]
         vendor_name = vendor_names_by_id[po["vendor_id"]]
         submitted_at = date.fromisoformat(po["expected_delivery_date"]) + timedelta(days=rng.randint(0, 5))
         invoices.append(_make_invoice(po, vendor_name, po["value"] * multiplier, submitted_at, matched=False))
 
-    for po_number, late_days in zip(STEELPRO_LATE_POS, LATE_SUBMISSION_DAYS):
+    for po_number, late_days in zip(STEELPRO_LATE_POS, LATE_SUBMISSION_DAYS, strict=False):
         po = pos_by_number[po_number]
         vendor_name = vendor_names_by_id[po["vendor_id"]]
         submitted_at = date.fromisoformat(po["expected_delivery_date"]) + timedelta(days=late_days)

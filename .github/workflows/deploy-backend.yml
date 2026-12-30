@@ -1,12 +1,7 @@
 name: Deploy Backend to Cloud Run
 
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - 'backend/**'
-      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
 
 env:
   PROJECT_ID: meridian-hackathon-2026
@@ -53,7 +48,8 @@ jobs:
             --memory 4Gi \
             --cpu 2 \
             --add-cloudsql-instances meridian-hackathon-2026:asia-south1:meridian-db \
-            --set-env-vars DATABASE_URL="postgresql+asyncpg://postgres:M3ridian%402026%21@/meridian?host=/cloudsql/meridian-hackathon-2026:asia-south1:meridian-db" \
+            --set-env-vars DATABASE_URL="${{ secrets.DATABASE_URL }}" \
+            --set-env-vars APP_ENV="production" \
             --set-env-vars FRONTEND_URL="https://meridianinprod.vercel.app" \
             --set-env-vars GOOGLE_CLIENT_ID="${{ secrets.GOOGLE_CLIENT_ID }}" \
             --set-env-vars SECRET_KEY="${{ secrets.SECRET_KEY }}"

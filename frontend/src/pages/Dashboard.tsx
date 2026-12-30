@@ -18,7 +18,8 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { getDashboard } from '@/api/dashboard'
+import { loadAudio } from '@/api/audio'
+import { getDashboard, getWelcomeAudio } from '@/api/dashboard'
 import { getAuditEvents } from '@/api/audit'
 import type { AuditEvent, DashboardData } from '@/api/types'
 import { formatDate, cn } from '@/lib/utils'
@@ -136,11 +137,10 @@ export default function Dashboard() {
     // instead of being silently marked "played" and never trying again.
     const hasPlayed = sessionStorage.getItem('meridian_welcome_played')
     if (!hasPlayed) {
-      fetch('/api/v1/voice/welcome')
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.audio_url) {
-            const audio = new Audio(data.audio_url)
+      getWelcomeAudio()
+        .then((url) => {
+          if (url) {
+            const audio = new Audio(url)
             welcomeAudioRef.current = audio
             audio.onplay = () => {
               setIsPlayingAudio(true)
@@ -180,7 +180,14 @@ export default function Dashboard() {
 
     setAudioLoading(true)
     setAudioError(false)
-    const audio = new Audio(url)
+    let audio: HTMLAudioElement
+    try {
+      audio = new Audio(await loadAudio(url))
+    } catch {
+      setAudioLoading(false)
+      setAudioError(true)
+      return
+    }
     audioRef.current = audio
 
     audio.oncanplaythrough = () => {

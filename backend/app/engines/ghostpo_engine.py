@@ -12,16 +12,17 @@ Writes scores to ghost_po_scores and logs audit trail.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any, Tuple
-from sqlalchemy import select, and_, desc
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import and_, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.purchase_order import PurchaseOrder, Invoice
-from app.models.vendor import Vendor, VendorHistory
-from app.models.risk_signal import RiskSignal, RiskSourceType, SeverityLevel
-from app.models.ghost_po import GhostPOScore
 from app.engines.invoice_reconciler import reconcile_invoices
+from app.models.ghost_po import GhostPOScore
+from app.models.purchase_order import PurchaseOrder
+from app.models.risk_signal import RiskSignal, RiskSourceType
+from app.models.vendor import Vendor, VendorHistory
 from app.utils.audit_logger import log_action
 
 
@@ -31,11 +32,11 @@ def calculate_component_scores(
     price_volatility_index: float,
     po_value: float,
     avg_order_value: float,
-    clause_signals: List[Dict[str, Any]],
-    invoice_signals: List[Dict[str, Any]],
-) -> Tuple[float, List[Dict[str, Any]]]:
+    clause_signals: list[dict[str, Any]],
+    invoice_signals: list[dict[str, Any]],
+) -> tuple[float, list[dict[str, Any]]]:
     """Pure calculation of Ghost PO risk score and driving signals."""
-    driving_signals: List[Dict[str, Any]] = []
+    driving_signals: list[dict[str, Any]] = []
 
     # 1. Late Delivery Rate (weight: 0.30)
     late_score = min(max(late_delivery_rate * 100.0, 0.0), 100.0)
@@ -159,9 +160,9 @@ def calculate_component_scores(
 
 async def compute_ghost_po_scores(
     db: AsyncSession,
-    project_id: Optional[uuid.UUID] = None,
+    project_id: uuid.UUID | None = None,
     reconcile_first: bool = True,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Compute and store Ghost PO scores for all purchase orders in a project (or all POs)."""
     # 1. Ensure invoices are reconciled first so signals are fresh
     if reconcile_first:
@@ -254,14 +255,14 @@ async def compute_ghost_po_scores(
         if existing_score:
             existing_score.risk_score = risk_score
             existing_score.driving_signals = driving_signals
-            existing_score.computed_at = datetime.now(timezone.utc)
+            existing_score.computed_at = datetime.now(UTC)
             db_score = existing_score
         else:
             db_score = GhostPOScore(
                 po_id=po.id,
                 risk_score=risk_score,
                 driving_signals=driving_signals,
-                computed_at=datetime.now(timezone.utc),
+                computed_at=datetime.now(UTC),
             )
             db.add(db_score)
 
@@ -297,7 +298,7 @@ async def compute_ghost_po_scores(
             # like duplicates of the same PO.
             "category": po.category,
             "order_date": po.order_date.isoformat() if po.order_date else None,
-            "computed_at": datetime.now(timezone.utc).isoformat(),
+            "computed_at": datetime.now(UTC).isoformat(),
         })
 
     # Sort watchlist by risk score descending

@@ -1,15 +1,15 @@
 """Integration tests for Ghost PO API endpoints (T-202 / T-204)."""
 
 import pytest
-import httpx
 from httpx import ASGITransport, AsyncClient
+
 from app.main import app
 
 
 @pytest.mark.asyncio
-async def test_get_watchlist():
+async def test_get_watchlist(auth_headers, seeded):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         resp = await client.get("/api/v1/ghostpo/watchlist")
         assert resp.status_code == 200
         data = resp.json()
@@ -24,9 +24,9 @@ async def test_get_watchlist():
 
 
 @pytest.mark.asyncio
-async def test_analyze_ghostpo():
+async def test_analyze_ghostpo(auth_headers, seeded):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         resp = await client.post("/api/v1/ghostpo/analyze", json={})
         assert resp.status_code == 200
         data = resp.json()
@@ -36,9 +36,9 @@ async def test_analyze_ghostpo():
 
 
 @pytest.mark.asyncio
-async def test_get_invoices():
+async def test_get_invoices(auth_headers, seeded):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         resp = await client.get("/api/v1/ghostpo/invoices")
         assert resp.status_code == 200
         invoices = resp.json()
@@ -52,9 +52,9 @@ async def test_get_invoices():
 
 
 @pytest.mark.asyncio
-async def test_get_invoices_direct_route():
+async def test_get_invoices_direct_route(auth_headers, seeded):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         resp = await client.get("/api/v1/invoices")
         assert resp.status_code == 200
         assert isinstance(resp.json(), list)

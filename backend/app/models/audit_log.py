@@ -1,9 +1,13 @@
-import uuid
 import enum
-from sqlalchemy import String, Text, Index, Enum as SAEnum
+import uuid
+
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy import Index, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+
 from app.models.base import Base, TimestampMixin
+
 
 class ActorType(str, enum.Enum):
     user = "user"

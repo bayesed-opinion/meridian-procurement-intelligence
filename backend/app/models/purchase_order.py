@@ -1,9 +1,12 @@
 import uuid
 from datetime import date, datetime
-from sqlalchemy import String, Numeric, Date, Boolean, Text, ForeignKey, Index, DateTime
-from sqlalchemy.orm import Mapped, mapped_column
+
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base
+
 
 class PurchaseOrder(Base):
     __tablename__ = "purchase_orders"

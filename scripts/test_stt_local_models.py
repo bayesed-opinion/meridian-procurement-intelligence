@@ -33,9 +33,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = ROOT / "data" / "voice_samples"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from test_stt import GROUND_TRUTH, normalize, word_error_rate  # noqa: E402
-
 import torch  # noqa: E402
+from test_stt import GROUND_TRUTH, normalize, word_error_rate  # noqa: E402
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Device: {DEVICE}" + (f" ({torch.cuda.get_device_name(0)})" if DEVICE == "cuda" else ""))

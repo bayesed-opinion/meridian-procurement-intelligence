@@ -1,7 +1,6 @@
 """Pydantic request/response schemas for /negotiation-sim routes (T-301)."""
 
 import uuid
-from typing import Optional
 
 from pydantic import BaseModel
 
@@ -14,19 +13,19 @@ class NegotiationSimRunRequest(BaseModel):
 class AlertCard(BaseModel):
     claim: str
     contract_says: str
-    section_number: Optional[str] = None
+    section_number: str | None = None
     explanation: str
     severity: str
 
 
 class Citation(BaseModel):
     clause_id: str
-    section_number: Optional[str] = None
+    section_number: str | None = None
 
 
 class NegotiationSimRunResponse(BaseModel):
     transcript: str
     contradiction_detected: bool
-    alert_card: Optional[AlertCard] = None
-    citation: Optional[Citation] = None
-    audio_url: Optional[str] = None
+    alert_card: AlertCard | None = None
+    citation: Citation | None = None
+    audio_url: str | None = None

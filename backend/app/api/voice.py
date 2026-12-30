@@ -5,7 +5,6 @@ then writes voice_sessions + audit_logs.
 
 import uuid
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -21,6 +20,7 @@ from app.models.voice_session import VoiceContext, VoiceSession
 from app.schemas.voice import VoiceQueryResponse
 from app.utils.audio_decode import decode_audio_file
 from app.utils.audit_logger import log_action
+from app.utils.uploads import MAX_AUDIO_BYTES, read_limited, require_audio
 from app.voice.intent_router import route_voice_query
 from app.voice.stt import transcribe_audio
 from app.voice.tts import synthesize_speech
@@ -48,10 +48,11 @@ async def _get_or_create_demo_user(db: AsyncSession) -> uuid.UUID:
 async def query_voice(
     audio: UploadFile = File(...),
     context_type: str = Form(...),
-    context_id: Optional[str] = Form(None),
+    context_id: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
 ) -> VoiceQueryResponse:
-    content = await audio.read()
+    require_audio(audio)
+    content = await read_limited(audio, MAX_AUDIO_BYTES)
     pcm_bytes, sample_rate = decode_audio_file(content)
 
     transcript_result = await transcribe_audio(pcm_bytes, sample_rate_hertz=sample_rate)
@@ -64,7 +65,7 @@ async def query_voice(
         try:
             parsed_context_id = uuid.UUID(context_id)
         except ValueError:
-            raise HTTPException(status_code=400, detail="context_id must be a valid UUID")
+            raise HTTPException(status_code=400, detail="context_id must be a valid UUID") from None
 
     result = await route_voice_query(db, transcript, context_type, parsed_context_id)
 

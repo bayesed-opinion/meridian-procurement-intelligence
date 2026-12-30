@@ -41,9 +41,10 @@ traffic arrives; call it from main.py's startup event.
 """
 
 import asyncio
+import logging
 import threading
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from typing import AsyncIterator, Optional
 
 FASTER_WHISPER_MODEL_SIZE = "small"
 
@@ -74,6 +75,8 @@ def _empty_result() -> TranscriptResult:
     request with no discernible speech should all land here, not raise."""
     return TranscriptResult(transcript="", confidence=0.0, words=[])
 
+
+logger = logging.getLogger(__name__)
 
 _whisper_model = None
 _whisper_model_lock = threading.Lock()
@@ -109,7 +112,10 @@ async def preload_model() -> None:
     load happens at boot, not on the first real voice request. Safe to call
     multiple times (idempotent — _get_whisper_model() is memoized).
     """
-    await asyncio.to_thread(_get_whisper_model)
+    try:
+        await asyncio.to_thread(_get_whisper_model)
+    except ImportError:
+        logger.warning("Speech packages are not installed. Voice questions will not work.")
 
 
 def _resample_to_16k(audio_bytes: bytes, sample_rate_hertz: int):
@@ -174,7 +180,7 @@ async def transcribe_audio(audio_bytes: bytes, sample_rate_hertz: int = 16000) -
             asyncio.to_thread(_transcribe_sync, audio_bytes, sample_rate_hertz),
             timeout=SILENCE_TIMEOUT_SECONDS,
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return _empty_result()
 
 
